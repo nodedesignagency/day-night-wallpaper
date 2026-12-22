@@ -69,8 +69,11 @@ test('every picture name that can be picked can be read back, and sits close to 
   }
   assert.ok(total / near < 1.2, `mean error ${total / near} degrees`);
 });
+test('a name from another version still gets a picture, but it is not kept', async () => {
+  const r = await SKY(new Request('https://x.test/api/sky?k=999-750x1334-d-48-48-clear-m0-n-v0')); assert.equal(r.status, 200); assert.equal(r.headers.get('content-type'), 'image/jpeg'); assert.equal(r.headers.get('cache-control'), 'no-store');
+});
 test('made-up picture names are refused, so nobody can fill the store', async () => {
   const good = '3-1206x2622-n-12-62-clear-m14-n-v2'; assert.ok(read(good));
-  for (const k of ['', 'x', good.replace('1206', '1207'), good.replace('-12-', '-97-'), good.replace('-12-', '-13-'), good.replace('62', '61'), good.replace('clear', 'constructor'), good.replace('m14', 'm28'), good.replace('v2', 'v9'), good.replace('clear-m14', 'rain-m13'), good + '-x', '1' + good.slice(1)])
+  for (const k of ['', 'x', good.replace('1206', '1207'), good.replace('-12-', '-97-'), good.replace('-12-', '-13-'), good.replace('62', '61'), good.replace('clear', 'constructor'), good.replace('m14', 'm28'), good.replace('v2', 'v9'), good.replace('clear-m14', 'rain-m13'), good + '-x', 'x' + good.slice(1)])
     assert.equal((await SKY(new Request('https://x.test/api/sky?k=' + k))).status, 404, k);
 });

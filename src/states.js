@@ -27,12 +27,12 @@ export function pick({ sky, weather, width, height, day }) {
 
 // Reads a name back. Anything that pick() could not have made is refused.
 export function read(key) {
-  const m = /^(\d+)-(\d+x\d+)-([dn])-(\d+)-(\d+)-([a-z]+)-m(\d+)-([ns])-v([0-3])$/.exec(key ?? ''); if (!m) return null;
+  const m = /^(\d{1,3})-(\d+x\d+)-([dn])-(\d+)-(\d+)-([a-z]+)-m(\d+)-([ns])-v([0-3])$/.exec(key ?? ''); if (!m) return null;
   const [, version, size, part, step, bucket, name, moon, hemi, v] = m, night = part === 'n', p = +step / STEPS;
-  if (+version !== VERSION || !SIZES.some(s => s.join('x') === size) || +step > STEPS || snap(p, night) !== +step || !HEIGHTS[part].includes(+bucket) || !Object.hasOwn(PRESETS, name) || +moon > 27) return null;
+  if (!SIZES.some(s => s.join('x') === size) || +step > STEPS || snap(p, night) !== +step || !HEIGHTS[part].includes(+bucket) || !Object.hasOwn(PRESETS, name) || +moon > 27) return null;
   if (night ? DARK.has(name) && (![0, 14].includes(+moon) || hemi === 's') : +moon || hemi === 's') return null;
   const [width, height] = size.split('x').map(Number), phase = +moon / 28, hour = ((night ? 18 : 6) + 12 * p) % 24;
-  return { width, height, name, weather: PRESETS[name], seed: 20 + +v * 17, cloudSeed: 50 + +v * 13 + (night ? 7 : 0), drift: p,
+  return { current: +version === VERSION, width, height, name, weather: PRESETS[name], seed: 20 + +v * 17, cloudSeed: 50 + +v * 13 + (night ? 7 : 0), drift: p,
     state: { isDay: !night, progress: p, solarHour: hour, morning: night ? p > .5 : p < .5, south: hemi === 's', noonAltitude: night ? 45 : +bucket,
       altitude: Math.asin(Math.sin(bucket * RAD) * Math.sin(Math.PI * p)) / RAD * (night ? -1 : 1), moon: { phase, fraction: (1 - Math.cos(phase * 2 * Math.PI)) / 2 } } };
 }
