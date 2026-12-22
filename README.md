@@ -1,0 +1,30 @@
+# Day and night wallpaper
+
+An iPhone wallpaper of a seaside town that follows the real sky: sun height, sunrise and sunset, moon phase and live weather for where you are.
+
+**Setting it up on your phone: see [SETUP.md](SETUP.md).**
+
+## The link
+
+`/api/wallpaper?lat=23.8&lon=90.4&w=1179&h=2556` returns a JPEG of the sky there now.
+
+| Option | Meaning |
+|---|---|
+| `lat`, `lon` | Location. If missing, the connection's rough location is used (Vercel only) |
+| `w`, `h` | Screen size in pixels |
+| `weather` | `live` (default), `clear`, `partly`, `overcast`, `drizzle`, `rain`, `storm`, `snow`, `fog` |
+| `at` | A time to draw instead of now, such as `2026-12-24T17:30:00Z` |
+| `moon` | Moon phase from 0 (new) to 0.5 (full) to 1 |
+
+## Working on it
+
+`npm install`, then `npm run dev` for http://localhost:3000, `npm test` for the tests, and `npm run preview` to draw the sample set.
+
+- `src/sky.js`: where the sun and moon are. `src/weather.js`: live weather. `src/render.js`: the painting.
+- `tools/prepare_assets.py` and `tools/make_clouds.py` make the layers in `assets/` (needs numpy and opencv).
+
+## Good to know
+
+- The location is rounded to about 10 km before it is used or sent to the weather service. The full web address, with the location the phone sent, can appear in your own Vercel logs.
+- The moon's phase is real. Its position is not: it crosses the sky every night so you can always see it.
+- Weather data by [Open-Meteo.com](https://open-meteo.com/) (CC BY 4.0), free for non-commercial use.

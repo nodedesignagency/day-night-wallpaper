@@ -2,8 +2,9 @@
   "name": "day-night-wallpaper",
   "version": "0.1.0",
   "private": true,
+  "engines": { "node": "22.x" },
   "type": "module",
-  "scripts": {
+  "scripts": { "dev": "node tools/serve.js",
     "preview": "node tools/preview.js",
     "test": "node --test"
   },

@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Day and night wallpaper</title>
+<style>
+  :root { --ink: #22304f; --soft: #5b6785; --line: #d5dbe8; --page: #eef2f8; --card: #fff; --roof: #b4452c; }
+  @media (prefers-color-scheme: dark) { :root { --ink: #e9edf7; --soft: #a3aecb; --line: #34415f; --page: #111a30; --card: #1a2540; --roof: #f08a63; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--page); color: var(--ink); font: 16px/1.5 ui-rounded, system-ui, sans-serif; }
+  main { max-width: 980px; margin: 0 auto; padding: 32px 20px 64px; display: grid; gap: 40px; grid-template-columns: minmax(0, 360px) minmax(0, 1fr); align-items: start; }
+  h1 { font-size: 28px; line-height: 1.15; margin: 0 0 8px; text-wrap: balance; } h2 { font-size: 17px; margin: 32px 0 4px; } p { margin: 0 0 16px; color: var(--soft); max-width: 52ch; }
+  .phone { position: relative; aspect-ratio: 1179 / 2556; border-radius: 13% / 6%; overflow: hidden; background: #26406d; box-shadow: 0 0 0 8px #0c0f16, 0 24px 60px -20px #0b152f88; margin: 8px; }
+  .phone img { width: 100%; height: 100%; object-fit: cover; display: block; transition: opacity .2s; } .phone.busy img { opacity: .75; }
+  .clock { position: absolute; inset: 9% 0 auto; text-align: center; color: #fff; text-shadow: 0 1px 10px #0003; pointer-events: none; container-type: inline-size; }
+  .clock b { display: block; font-size: 27cqw; line-height: 1; font-weight: 600; font-variant-numeric: tabular-nums; } .clock span { font-size: 5.6cqw; font-weight: 600; }
+  label { display: block; margin: 18px 0 6px; font-weight: 600; } output { float: right; font-weight: 500; color: var(--soft); font-variant-numeric: tabular-nums; }
+  input, select, button { font: inherit; color: inherit; } select, input[type=text], input[type=date] { width: 100%; min-height: 44px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); }
+  input[type=range] { width: 100%; height: 32px; accent-color: var(--roof); } .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; } .row label { margin-top: 12px; }
+  button { min-height: 44px; padding: 8px 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); font-weight: 600; cursor: pointer; } .main { background: var(--roof); border-color: var(--roof); color: #fff; }
+  @media (prefers-color-scheme: dark) { .main { color: #1a1210; } }
+  :focus-visible { outline: 3px solid var(--roof); outline-offset: 2px; } .check { display: flex; gap: 10px; align-items: center; font-weight: 500; } .check input { width: 20px; height: 20px; accent-color: var(--roof); }
+  code { display: block; padding: 12px; border-radius: 10px; background: var(--card); border: 1px solid var(--line); overflow-wrap: anywhere; font-size: 14px; margin: 8px 0 12px; } #status { min-height: 24px; margin: 12px 8px; text-align: center; }
+  @media (max-width: 760px) { main { grid-template-columns: 1fr; gap: 16px; } .phone { max-width: 300px; margin: 8px auto; } }
+</style>
+</head>
+<body>
+<main>
+  <section aria-label="Preview">
+    <div class="phone" id="phone"><img id="img" alt="Wallpaper preview"><div class="clock" id="clock"><span id="cdate"></span><b id="ctime"></b></div></div>
+    <p id="status" role="status"></p>
+  </section>
+  <section>
+    <h1>Seaside town, by day and night</h1>
+    <p>Move through the day to see what your phone will show. The sun, moon and town lights follow the real sky at your location.</p>
+    <button class="main" id="locate">Use my location</button> <button id="now">Back to now</button>
+    <label for="time">Time <output id="tout" for="time"></output></label><input type="range" id="time" min="0" max="1435" step="5">
+    <div class="row">
+      <div><label for="date">Date</label><input type="date" id="date"></div>
+      <div><label for="weather">Weather</label><select id="weather"><option value="live">Live weather</option><option value="clear">Clear</option><option value="partly">Partly cloudy</option><option value="overcast">Overcast</option><option value="drizzle">Drizzle</option><option value="rain">Rain</option><option value="storm">Thunderstorm</option><option value="snow">Snow</option><option value="fog">Fog</option></select></div>
+      <div><label for="moon">Moon</label><select id="moon"><option value="">Real phase for the date</option><option value="0">New moon</option><option value="0.12">Waxing crescent</option><option value="0.25">First quarter</option><option value="0.38">Waxing gibbous</option><option value="0.5">Full moon</option><option value="0.62">Waning gibbous</option><option value="0.75">Last quarter</option><option value="0.88">Waning crescent</option></select></div>
+      <div><label for="place">Latitude, longitude</label><input type="text" id="place" placeholder="23.8, 90.4" autocomplete="off"></div>
+    </div>
+    <label class="check"><input type="checkbox" id="showclock" checked> Show the lock-screen clock</label>
+
+    <h2>Link for your Shortcut</h2>
+    <p>Choose your iPhone, then copy the link into the Shortcut. Add your location after <strong>lat=</strong> and <strong>lon=</strong>, as the setup guide shows.</p>
+    <label for="model">Your iPhone</label>
+    <select id="model">
+      <option value="1179x2556">iPhone 14 Pro, 15, 15 Pro, 16</option><option value="1206x2622">iPhone 16 Pro, 17, 17 Pro</option><option value="1320x2868">iPhone 16 Pro Max, 17 Pro Max</option><option value="1260x2736">iPhone Air</option>
+      <option value="1290x2796">iPhone 14 Pro Max, 15 Plus, 15 Pro Max, 16 Plus</option><option value="1170x2532">iPhone 12, 12 Pro, 13, 13 Pro, 14, 16e</option><option value="1284x2778">iPhone 12 Pro Max, 13 Pro Max, 14 Plus</option>
+      <option value="1125x2436">iPhone X, XS, 11 Pro, 12 mini, 13 mini</option><option value="828x1792">iPhone XR, 11</option><option value="1242x2688">iPhone XS Max, 11 Pro Max</option><option value="750x1334">iPhone SE</option>
+    </select>
+    <code id="link"></code><button id="copy">Copy link</button>
+    <p style="margin-top:32px;font-size:14px">Weather data by <a href="https://open-meteo.com/" style="color:inherit">Open-Meteo.com</a></p>
+  </section>
+</main>
+<script>
+const $ = id => document.getElementById(id), pad = n => String(n).padStart(2, '0');
+let timer, job, live = true, shown;
+function setNow() { const d = new Date(); live = true; $('time').value = d.getHours() * 60 + d.getMinutes(); $('date').value = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; }
+function chosen() { if (live) return new Date(); const [y, m, d] = ($('date').value || '2026-01-01').split('-').map(Number), t = +$('time').value; return new Date(y, m - 1, d, Math.floor(t / 60), t % 60); }
+function labels() {
+  const d = chosen(), t = `${pad(d.getHours())}:${pad(d.getMinutes())}`; $('tout').textContent = live ? `Now, ${t}` : t; $('ctime').textContent = t; $('cdate').textContent = d.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
+  const [w, h] = $('model').value.split('x'); $('phone').style.aspectRatio = `${w} / ${h}`; $('link').textContent = `${location.origin}/api/wallpaper?w=${w}&h=${h}&lat=&lon=`; $('clock').hidden = !$('showclock').checked;
+}
+function change() { labels(); clearTimeout(timer); timer = setTimeout(draw, 200); }
+async function draw() {
+  job?.abort(); const mine = job = new AbortController(), [w, h] = $('model').value.split('x').map(Number), q = new URLSearchParams({ w: 720, h: Math.round(720 * h / w), weather: $('weather').value });
+  const [lat, lon] = $('place').value.split(/[,;\s]+/); if (lat && lon) { q.set('lat', lat); q.set('lon', lon); }
+  if (!live) q.set('at', chosen().toISOString()); if ($('moon').value) q.set('moon', $('moon').value);
+  $('phone').classList.add('busy');
+  try {
+    const r = await fetch('/api/wallpaper?' + q, { signal: mine.signal }); if (!r.ok) throw new Error(await r.text());
+    const url = URL.createObjectURL(await r.blob()); $('img').src = url; if (shown) URL.revokeObjectURL(shown); shown = url;
+    const off = r.headers.get('x-weather-source') === 'unavailable' ? ' (live weather could not be reached, showing a clear sky)' : '';
+    $('status').textContent = `${r.headers.get('x-weather')}${off}. ${r.headers.get('x-sky').split(', ').pop()}.`;
+  } catch (e) { if (e.name === 'AbortError') return; $('status').textContent = e.message.startsWith('Add your location') ? 'Tap “Use my location” to see your sky.' : 'The picture could not be drawn. ' + e.message; }
+  finally { if (job === mine) $('phone').classList.remove('busy'); }
+}
+$('time').oninput = $('date').onchange = () => { live = false; change(); };
+for (const id of ['weather', 'moon', 'place', 'model', 'showclock']) $(id).onchange = change;
+$('now').onclick = () => { setNow(); change(); };
+$('locate').onclick = () => navigator.geolocation ? navigator.geolocation.getCurrentPosition(p => { $('place').value = `${p.coords.latitude.toFixed(1)}, ${p.coords.longitude.toFixed(1)}`; change(); }, () => { $('status').textContent = 'Location is off. Type your latitude and longitude instead.'; }) : $('place').focus();
+$('copy').onclick = async () => { try { await navigator.clipboard.writeText($('link').textContent); $('copy').textContent = 'Copied'; } catch { getSelection().selectAllChildren($('link')); $('copy').textContent = 'Selected, now copy'; } setTimeout(() => $('copy').textContent = 'Copy link', 2000); };
+setNow(); change();
+</script>
+</body>
+</html>

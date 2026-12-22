@@ -20,7 +20,7 @@ const KEYS = [
   { at: -6, sky: ['#22356f', '#46539a', '#9a74aa', '#ec9f8d'], lit: '#c48aa6', body: '#565a92', land: '#8781b4' },
   { at: -2, sky: ['#365a9c', '#7f7eb6', '#e4949a', '#ffb673'], lit: '#ffa68a', body: '#80709f', land: '#c79cb0' },
   { at: 1, sky: ['#4579ba', '#96a4c9', '#f6b48c', '#ffd27c'], lit: '#ffcb92', body: '#ad869f', land: '#f5bd98' },
-  { at: 6, sky: ['#4590d4', '#84bae2', '#ecdab8', '#ffe7aa'], lit: '#fff0cc', body: '#c3b2c4', land: '#ffe0b4' },
+  { at: 6, sky: ['#4590d4', '#84bae2', '#ecdab8', '#ffe7aa'], lit: '#fff3d6', body: '#a596ba', land: '#ffe0b4' },
   { at: 15, sky: ['#3488d8', '#66afe8', '#a6d6f0', '#dff1ec'], lit: '#fffdf4', body: '#b6c6df', land: '#fff5e2' },
   { at: 45, sky: ['#1f73cf', '#469be5', '#8accf2', '#d0ecf4'], lit: '#ffffff', body: '#b4c6e2', land: '#ffffff' },
 ].map(k => ({ at: k.at, colours: [...k.sky, k.lit, k.body, k.land].map(hex) }));
@@ -35,9 +35,9 @@ function palette(alt, morning) {
   return { sky: c.slice(0, 4), lit: c[4], body: c[5], land: c[6] };
 }
 
-export const CLEAR = { cloud: .05, rain: 0, snow: 0, fog: 0, thunder: false };
+export const CLEAR = { cloud: .05, rain: 0, snow: 0, fog: 0, thunder: false, snowCover: 0 };
 
-export function render({ createCanvas, assets, scene, width, height, state, weather, seed = 7, hour = state.solarHour }) {
+export function render({ createCanvas, assets, scene, width, height, state, weather, seed = 7, cloudSeed = seed, hour = state.solarHour }) {
   const w = { ...CLEAR, ...weather };
   const scale = Math.max(width / 1250, height / scene.height), vw = width / scale, vh = height / scale;
   const vx = clamp(765 - vw / 2, 0, scene.width - vw), vy = scene.height - vh, HZ = scene.horizon;
@@ -98,7 +98,7 @@ export function render({ createCanvas, assets, scene, width, height, state, weat
   if (moon.a > .01) {
     const f = state.moon.fraction, mv = moon.a * lerp(.12, 1, veil);
     glow(g, moon.x, moon.y, 620, [150, 180, 240], (.10 + .34 * f) * moon.a * lerp(.7, 1, veil)); glow(g, moon.x, moon.y, 190, [226, 232, 255], (.12 + .5 * f) * moon.a * lerp(.7, 1, veil));
-    drawMoon(g, moon.x, moon.y, 62, state.moon.phase, (mq - .5) * .9 * (state.south ? -1 : 1), state.south, mv, mix(p.sky[1], p.sky[2], .75));
+    drawMoon(g, moon.x, moon.y, 62, state.moon.phase, (mq - .5) * .9 * (state.south ? -1 : 1), state.south, mv, mix(p.sky[1], p.sky[2], .75), night * lerp(.3, 1, smooth(.01, .12, f)));
   }
 
   // --- clouds
@@ -111,8 +111,10 @@ export function render({ createCanvas, assets, scene, width, height, state, weat
     if (top) { add('c1', .62, 1130, 1.15, top, true); add('c0', .12, 1010, 1.15, top); add('c2', .92, 900, 1.2, top); add('c2', .42, 720, 1.2, top, true); }
     // Clouds make room for the sun or moon, unless it's properly overcast.
     const orb = alt > -2 ? sun : moon.a > .2 ? moon : null, ox = orb && (orb.x - vx) / vw;
+    const mirror = r2() < .5;
     return list.map(k => {
-      const x = k.x + (r2() - .5) * .10, b = assets[`cloud-${k.id}-body`]; if (!orb || c > .7) return { ...k, x };
+      if (mirror) k = { ...k, x: 1 - k.x, flip: !k.flip };
+      const x = k.x + (r2() - .5) * .22, b = assets[`cloud-${k.id}-body`]; if (!orb || c > .7) return { ...k, x };
       const puffy = k.id[0] === 'c', half = b.width * k.s * (puffy ? .43 : .34) / vw + 75 / vw, up = b.height * k.s * (puffy ? .8 : .4) + 85;
       if (orb.y < k.y - up || orb.y > k.y + 110 || Math.abs(x - ox) > half) return { ...k, x };
       const [near, other] = x < ox ? [ox - half, ox + half] : [ox + half, ox - half];
@@ -121,12 +123,12 @@ export function render({ createCanvas, assets, scene, width, height, state, weat
   };
   const [cc, cg] = layer();
   const cover = smooth(.6, .92, Math.max(w.cloud, wet, w.snow * .9)), put = (id, x, y, s, a, flip) => {
-    const b = assets[`cloud-${id}-body`], l = assets[`cloud-${id}-lit`], W = b.width * s, H = b.height * s, warm = low * veil * smooth(900, 100, Math.hypot(x - sun.x, y - sun.y)) * .6;
+    const b = assets[`cloud-${id}-body`], l = assets[`cloud-${id}-lit`], W = b.width * s, H = b.height * s, warm = low * veil * smooth(900, 100, Math.hypot(x - sun.x, y - sun.y)) * .4;
     cg.save(); cg.translate(x, y); if (flip) cg.scale(-1, 1); cg.globalAlpha = a;
     cg.drawImage(tint(createCanvas, b, mix(p.body, hot, warm * .3)), -W / 2, -H * (id[0] === 'c' ? .82 : .5), W, H);
     cg.drawImage(tint(createCanvas, l, mix(p.lit, hot, warm)), -W / 2, -H * (id[0] === 'c' ? .82 : .5), W, H); cg.restore(); };
-  if (cover > .01) { const H = HZ - vy + 40, W = H * 1.3; put('s0', vx + vw * .5, vy + H / 2, H / 1100, cover * .95, seed % 2 === 1); }
-  for (const c of seaside(random(seed + 99))) put(c.id, vx + vw * c.x, c.y, c.s, c.a * (c.id[0] === 'c' ? lerp(1, .8, cover) : 1 - cover), c.flip);
+  if (cover > .01) { const H = HZ - vy + 40, W = H * 1.3; put('s0', vx + vw * .5, vy + H / 2, H / 1100, cover * .95, cloudSeed % 2 === 0); }
+  for (const c of seaside(random(cloudSeed + 99))) put(c.id, vx + vw * c.x, c.y, c.s, c.a * (c.id[0] === 'c' ? lerp(1, .8, cover) : 1 - cover), c.flip);
   stamp(g, cc, 'source-over', lerp(1, .62, w.fog));
   if (low * veil > .02) glow(g, sun.x, Math.min(sun.y, HZ + 40), 620, hot, .16 * low * veil);
   const murk = Math.max(cover, w.fog * .9);
@@ -134,8 +136,9 @@ export function render({ createCanvas, assets, scene, width, height, state, weat
   if (murk > .3 && moon.a) glow(g, moon.x, moon.y, 320, [190, 205, 240], .42 * murk * state.moon.fraction * moon.a * (w.thunder ? .3 : 1));
 
   // --- lightning
+  let boltX = 0;
   if (w.thunder) {
-    const q = random(seed + 5), bx = vx + vw * .66, by = 1010; glow(g, bx, by + 60, 900, [206, 214, 255], .75); glow(g, bx + 30, by, 340, [236, 238, 255], .45);
+    const q = random(cloudSeed + 5), bx = vx + vw * (.2 + .6 * q()), by = 1010; boltX = bx; glow(g, bx, by + 60, 900, [206, 214, 255], .75); glow(g, bx + 30, by, 340, [236, 238, 255], .45);
     const bolt = (x, y, y1, s, lw) => { const pts = [[x, y]]; while (y < y1) { y += 26 + q() * 46; x += (q() - .5) * 78 + s; pts.push([x, y]); if (lw > 3 && q() < .22) bolt(x, y, y + 90 + q() * 190, (q() - .5) * 60, lw * .45); }
       for (const [k, a] of [[4.5, .14], [2.2, .4], [1, 1]]) { g.strokeStyle = css(k === 1 ? [255, 255, 255] : [186, 200, 255], a); g.lineWidth = lw * k; g.lineJoin = 'round'; g.beginPath(); pts.forEach(([a1, b1], i) => i ? g.lineTo(a1, b1) : g.moveTo(a1, b1)); g.stroke(); } };
     bolt(bx, by, HZ - 6, 4, 6.5);
@@ -150,16 +153,16 @@ export function render({ createCanvas, assets, scene, width, height, state, weat
   const path = (x, c, a, spread, op) => { const q = random(seed + 31); glow(s, x, HZ, 420, c, a * .5, op); for (let i = 0; i < 230; i++) { const t = Math.pow(q(), 1.3), y = HZ + 3 + t * 300, half = (18 + t * 110) * spread, cx = x + (q() + q() - 1) * half, len = (8 + 34 * q()) * (.5 + t); s.save(); s.globalCompositeOperation = op; s.fillStyle = css(c, a * (1 - t * .55) * (.35 + .65 * q())); s.beginPath(); s.ellipse(cx, y, len, 1.1 + 2.3 * t, 0, 0, 7); s.fill(); s.restore(); } };
   if (alt > -1.5 && veil > .05) path(sun.x, mix(hot, [255, 232, 170], .45), lerp(.34, .8, low) * veil * smooth(-1.5, 1, alt), lerp(1.5, 1, low), 'source-over');
   if (moon.a * veil > .05) path(moon.x, [226, 234, 255], .85 * state.moon.fraction * moon.a * veil * lerp(.15, 1, night) * smooth(HZ + 60, HZ - 60, moon.y), 1, 'screen');
-  if (w.thunder) glow(s, vx + vw * .68, HZ, 420, [210, 218, 255], .55);
+  if (w.thunder) glow(s, boltX, HZ, 420, [210, 218, 255], .55);
   const [mc, m] = layer(); art(m, assets.sea); stamp(s, mc, 'destination-in'); stamp(g, sc);
 
   // --- town: painted land, snow, then the light of the hour
-  const [lc, l] = layer(); art(l, assets.land); if (w.snow) art(l, assets.snow, clamp(.35 + w.snow * .8));
-  if (grey > .05) fill(l, css([128, 128, 128]), 'saturation', grey * (w.snow ? .25 : .32));
+  const [lc, l] = layer(); art(l, assets.land); const lying = Math.max(w.snowCover, w.snow && clamp(.35 + w.snow * .8)); if (lying) art(l, assets.snow, lying);
+  if (grey > .05) fill(l, css([128, 128, 128]), 'saturation', grey * (lying ? .25 : .32));
   fill(l, css(p.land), 'multiply');
   if (low * veil > .02) glow(l, sun.x, HZ + 40, 1250, hot, .55 * low * veil, 'soft-light');
   if (moon.a * veil > .05) glow(l, moon.x, moon.y, 1500, [150, 180, 255], .42 * state.moon.fraction * moon.a * veil, 'soft-light');
-  if (w.thunder) glow(l, vx + vw * .68, HZ, 900, [200, 212, 255], .30, 'soft-light');
+  if (w.thunder) glow(l, boltX, HZ, 900, [200, 212, 255], .30, 'soft-light');
   const [kc, k] = layer(); art(k, assets.land); stamp(l, kc, 'destination-in'); stamp(g, lc);
 
   // --- fog and rain haze, thickest far away
@@ -200,11 +203,11 @@ function tint(createCanvas, img, colour) {                    // recolour a whit
   if (m.size > 12) m.clear(); m.set(key, c); return c;
 }
 
-function drawMoon(g, x, y, R, phase, tilt, south, alpha, skyColour) {
+function drawMoon(g, x, y, R, phase, tilt, south, alpha, skyColour, shade) {
   g.save(); g.translate(x, y); g.rotate(tilt + (south ? Math.PI : 0));
-  g.globalAlpha = alpha; g.fillStyle = css(mix(skyColour, [120, 142, 190], .22)); g.beginPath(); g.arc(0, 0, R, 0, 7); g.fill();   // earthshine
+  g.globalAlpha = alpha * shade; g.fillStyle = css(mix(skyColour, [120, 142, 190], .22)); g.beginPath(); g.arc(0, 0, R, 0, 7); g.fill();   // earthshine
   // Lit part: half a disc on the sunny side, then an ellipse for the edge of the shadow.
-  if (1 - Math.cos(phase * 2 * Math.PI) < .02) return g.restore();
+  g.globalAlpha = alpha; if (1 - Math.cos(phase * 2 * Math.PI) < .02) return g.restore();
   const waxing = phase < .5, k = Math.cos(phase * 2 * Math.PI);
   g.beginPath(); g.arc(0, 0, R, -Math.PI / 2, Math.PI / 2, !waxing);
   g.ellipse(0, 0, Math.abs(k) * R, R, 0, Math.PI / 2, -Math.PI / 2, waxing ? k > 0 : k <= 0); g.closePath(); g.clip();

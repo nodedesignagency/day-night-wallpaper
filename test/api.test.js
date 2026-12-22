@@ -1,0 +1,43 @@
+import test, { afterEach } from 'node:test';
+import assert from 'node:assert/strict';
+import { loadImage } from '@napi-rs/canvas';
+import { GET } from '../api/wallpaper.js';
+import { fromOpenMeteo, describe } from '../src/weather.js';
+
+const realFetch = globalThis.fetch; afterEach(() => { globalThis.fetch = realFetch; });
+let asked; const weather = current => { globalThis.fetch = async url => { asked = String(url); return Response.json({ current }); }; };
+const get = (q, headers) => GET(new Request('https://x.test/api/wallpaper?' + q, { headers }));
+const small = 'w=300&h=650';
+
+test('returns a JPEG at the size asked for, with live weather', async () => {
+  weather({ weather_code: 63, cloud_cover: 40, snow_depth: 0 });
+  const r = await get('lat=23.8103&lon=90.4125&w=1179&h=2556'), b = Buffer.from(await r.arrayBuffer()), img = await loadImage(b);
+  assert.equal(r.status, 200); assert.equal(r.headers.get('content-type'), 'image/jpeg'); assert.deepEqual([img.width, img.height], [1179, 2556]);
+  assert.equal(r.headers.get('x-weather'), 'Rain'); assert.ok(b.length < 4.5e6, 'fits Vercel limit');
+  assert.match(asked, /latitude=23\.8&longitude=90\.4&/);      // only the rounded location leaves the server
+});
+test('accepts decimal commas and signs', async () => {
+  weather({ weather_code: 0, cloud_cover: 0 });
+  assert.equal((await get(`lat=-33,87&lon=151,2&${small}`)).status, 200); assert.match(asked, /latitude=-33\.9&longitude=151\.2&/);
+});
+test('still draws when the weather service is down', async () => {
+  for (const f of [async () => { throw new Error('offline'); }, async () => new Response('no', { status: 503 }), async () => Response.json({})]) {
+    globalThis.fetch = f; const r = await get(`lat=1&lon=1&${small}`); assert.equal(r.status, 200); assert.equal(r.headers.get('x-weather-source'), 'unavailable'); }
+});
+test('uses the network location when the phone sends none', async () => {
+  weather({ weather_code: 0, cloud_cover: 0 });
+  const r = await get(`lat=&lon=&${small}`, { 'x-vercel-ip-latitude': '51.5', 'x-vercel-ip-longitude': '-0.1' });
+  assert.equal(r.status, 200); assert.equal(r.headers.get('x-location-source'), 'network'); assert.match(asked, /latitude=51\.5&longitude=-0\.1&/);
+});
+test('refuses bad input with a readable message', async () => {
+  for (const q of ['', 'lat=abc&lon=2', 'lat=95&lon=0', 'lat=1&lon=1&w=99999&h=99999', 'lat=1&lon=1&w=1000&h=1000', 'lat=1&lon=1&at=banana', 'lat=1&lon=1&weather=lava', 'lat=1&lon=1&weather=constructor']) assert.equal((await get(q)).status, 400, q);
+});
+test('weather codes', () => {
+  assert.equal(describe(fromOpenMeteo({ weather_code: 95, cloud_cover: 100 })), 'Thunderstorm'); assert.equal(describe(fromOpenMeteo({ weather_code: 45, cloud_cover: 100 })), 'Fog');
+  assert.equal(describe(fromOpenMeteo({ weather_code: 0, cloud_cover: 5 })), 'Clear'); assert.equal(fromOpenMeteo({ weather_code: 3, cloud_cover: 100, snow_depth: .2 }).snowCover, 1);
+  assert.equal(describe(fromOpenMeteo({ weather_code: 71, cloud_cover: 20 })), 'Snow');
+});
+test('draws at every hour, everywhere, in all weather', async () => {
+  const names = ['clear', 'partly', 'overcast', 'drizzle', 'rain', 'storm', 'snow', 'fog'];
+  for (let i = 0; i < 48; i++) { const at = new Date(Date.UTC(2026, i % 12, 5, i % 24)).toISOString(); const r = await get(`lat=${[-78, -34, 0, 24, 52, 78][i % 6]}&lon=${(i * 47) % 360 - 180}&at=${at}&weather=${names[i % 8]}&${small}`); assert.equal(r.status, 200); }
+});

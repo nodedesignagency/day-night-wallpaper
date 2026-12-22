@@ -12,6 +12,10 @@ const load = () => ready ??= (async () => {
   return { assets, scene: JSON.parse(await readFile(new URL('scene.json', dir), 'utf8')) };
 })();
 
-export async function wallpaper({ date, lat, lon, width = 1179, height = 2556, weather, state, seed }) {
-  return render({ createCanvas, ...await load(), width, height, weather, seed, state: { ...skyState(date, lat, lon), ...state } });
+const HOUR = 3600e3;
+export async function wallpaper({ date, lat, lon, width = 1179, height = 2556, weather, state }) {
+  const local = +date + lon / 15 * HOUR;                     // rough local time, good enough to tell days apart
+  const seed = Math.floor((local - 12 * HOUR) / (24 * HOUR)); // stars stay put for a whole night
+  const cloudSeed = Math.floor(local / (3 * HOUR));           // clouds rearrange every three hours
+  return render({ createCanvas, ...await load(), width, height, weather, seed, cloudSeed, state: { ...skyState(date, lat, lon), ...state } });
 }
