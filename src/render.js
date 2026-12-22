@@ -93,13 +93,14 @@ export function render({ createCanvas, assets, scene, width, height, state, weat
     glow(g, sun.x, Math.min(sun.y, HZ + 60), lerp(1150, 700, smooth(0, 25, alt)), hot, (.2 + .55 * low) * smooth(-9, 0, alt) * lerp(.35, 1, veil));
     glow(g, sun.x, sun.y, 330, mix(hot, [255, 255, 240], .4), .66 * sunOn * lerp(.8, 1, veil));
     if (veil > .02) {
-      // Crisp disc, shaded like one brush stroke: lighter at the top, deeper at the bottom when low.
-      const R = lerp(76, 62, smooth(0, 25, alt)), at = (lo, mid, hi) => mix(mix(lo, mid, smooth(-1, 9, alt)), hi, smooth(8, 22, alt));
-      const halo = g.createRadialGradient(sun.x, sun.y, R * .9, sun.x, sun.y, R * 2.1); halo.addColorStop(0, css(at([255, 232, 170], [255, 244, 200], [255, 255, 240]), .55)); halo.addColorStop(1, css([255, 240, 190], 0));
-      const disc = g.createLinearGradient(0, sun.y - R, 0, sun.y + R); disc.addColorStop(0, css(at([255, 172, 84], [255, 222, 126], [255, 255, 250]))); disc.addColorStop(.55, css(at([255, 124, 66], [255, 202, 96], [255, 253, 232]))); disc.addColorStop(1, css(at([246, 88, 62], [255, 180, 78], [255, 243, 196])));
-      g.globalAlpha = veil * smooth(-4, -1, alt); g.fillStyle = halo; g.beginPath(); g.arc(sun.x, sun.y, R * 2.1, 0, 7); g.fill();
-      g.fillStyle = disc; g.beginPath(); g.arc(sun.x, sun.y, R, 0, 7); g.fill();
-      g.strokeStyle = css([255, 255, 255], .8 * smooth(12, 24, alt)); g.lineWidth = 2.2; g.beginPath(); g.arc(sun.x, sun.y, R - 1.1, 0, 7); g.stroke(); g.globalAlpha = 1;
+      // White-hot centre melting into gold and orange, but with a crisp edge, and light spilling into the sky around it.
+      const R = lerp(74, 62, smooth(0, 25, alt)), at = (lo, mid, hi) => mix(mix(lo, mid, smooth(-1, 9, alt)), hi, smooth(8, 22, alt)), on = veil * smooth(-4, -1, alt);
+      glow(g, sun.x, sun.y, R * 5.5, at([255, 170, 84], [255, 206, 120], [255, 250, 214]), .62 * on);
+      const ring = (r0, r1, c, a) => { const q = g.createRadialGradient(sun.x, sun.y, r0, sun.x, sun.y, r1); q.addColorStop(0, css(c, a)); q.addColorStop(1, css(c, 0)); g.fillStyle = q; g.beginPath(); g.arc(sun.x, sun.y, r1, 0, 7); g.fill(); };
+      g.globalAlpha = on; ring(R * .9, R * 1.9, at([255, 226, 150], [255, 240, 184], [255, 255, 236]), .75);
+      const disc = g.createRadialGradient(sun.x, sun.y - R * .08, 0, sun.x, sun.y, R);
+      disc.addColorStop(0, css(at([255, 252, 224], [255, 254, 236], [255, 255, 252]))); disc.addColorStop(.34, css(at([255, 238, 168], [255, 248, 206], [255, 255, 246]))); disc.addColorStop(.72, css(at([255, 194, 98], [255, 226, 140], [255, 252, 224]))); disc.addColorStop(1, css(at([255, 138, 62], [255, 190, 86], [255, 240, 178])));
+      g.fillStyle = disc; g.beginPath(); g.arc(sun.x, sun.y, R, 0, 7); g.fill(); g.globalAlpha = 1;
     }
   }
 
@@ -107,9 +108,9 @@ export function render({ createCanvas, assets, scene, width, height, state, weat
   if (moon.a > .01) {
     const f = state.moon.fraction, mv = moon.a * lerp(.12, 1, veil), tilt = (mq - .5) * .9 * (state.south ? -1 : 1);
     // Only the sunlit part shows; the rest is just sky. The glow comes from the lit side and fades out at new moon.
-    const side = (state.moon.phase < .5 ? 1 : -1) * (state.south ? -1 : 1) * 66 * .8 * (1 - f), gx = moon.x + Math.cos(tilt) * side, gy = moon.y + Math.sin(tilt) * side, shine = smooth(0, .12, f) * moon.a * lerp(.7, 1, veil);
-    glow(g, gx, gy, 620, [150, 180, 240], (.08 + .36 * f) * shine); glow(g, gx, gy, lerp(150, 190, f), [226, 232, 255], (.10 + .52 * f) * shine);
-    drawMoon(createCanvas, assets.moon, scale, g, moon.x, moon.y, 66, state.moon.phase, tilt, state.south, mv);
+    const side = (state.moon.phase < .5 ? 1 : -1) * (state.south ? -1 : 1) * 76 * .8 * (1 - f), gx = moon.x + Math.cos(tilt) * side, gy = moon.y + Math.sin(tilt) * side, shine = smooth(0, .12, f) * moon.a * lerp(.7, 1, veil);
+    glow(g, gx, gy, 680, [150, 176, 226], (.07 + .30 * f) * shine); glow(g, gx, gy, lerp(170, 230, f), [255, 226, 160], (.12 + .50 * f) * shine);
+    drawMoon(createCanvas, assets.moon, scale, g, moon.x, moon.y, 76, state.moon.phase, tilt, state.south, mv);
   }
 
   // --- clouds
@@ -163,7 +164,7 @@ export function render({ createCanvas, assets, scene, width, height, state, weat
   fill(s, css(mix(p.land, p.sky[1], .25)), 'multiply'); const rg = s.createLinearGradient(0, HZ, 0, HZ + 320); rg.addColorStop(0, css(p.sky[3], .62)); rg.addColorStop(.35, css(p.sky[2], .34)); rg.addColorStop(1, css(p.sky[1], .16)); fill(s, rg);
   const path = (x, c, a, spread, op) => { const q = random(seed + 31); glow(s, x, HZ, 420, c, a * .5, op); for (let i = 0; i < 230; i++) { const t = Math.pow(q(), 1.3), y = HZ + 3 + t * 300, half = (18 + t * 110) * spread, cx = x + (q() + q() - 1) * half, len = (8 + 34 * q()) * (.5 + t); s.save(); s.globalCompositeOperation = op; s.fillStyle = css(c, a * (1 - t * .55) * (.35 + .65 * q())); s.beginPath(); s.ellipse(cx, y, len, 1.1 + 2.3 * t, 0, 0, 7); s.fill(); s.restore(); } };
   if (alt > -1.5 && veil > .05) path(sun.x, mix(hot, [255, 232, 170], .45), lerp(.34, .8, low) * veil * smooth(-1.5, 1, alt), lerp(1.5, 1, low), 'source-over');
-  if (moon.a * veil > .05) path(moon.x, [226, 234, 255], .85 * state.moon.fraction * moon.a * veil * lerp(.15, 1, night) * smooth(HZ + 60, HZ - 60, moon.y), 1, 'screen');
+  if (moon.a * veil > .05) path(moon.x, [250, 214, 140], .72 * state.moon.fraction * moon.a * veil * lerp(.15, 1, night) * smooth(HZ + 60, HZ - 60, moon.y), 1, 'source-over');
   if (w.thunder) glow(s, boltX, HZ, 420, [210, 218, 255], .55);
   const [mc, m] = layer(); art(m, assets.sea); stamp(s, mc, 'destination-in'); stamp(g, sc);
 
@@ -221,9 +222,9 @@ function drawMoon(createCanvas, art, scale, g, x, y, R, phase, tilt, south, alph
   const size = Math.ceil(R * 2 * scale) + 4, c = createCanvas(size, size), m = c.getContext('2d'), waxing = phase < .5, k = Math.cos(phase * 2 * Math.PI);
   m.imageSmoothingQuality = 'high'; m.translate(size / 2, size / 2); m.scale(scale, scale); m.drawImage(art, -R, -R, 2 * R, 2 * R);
   if (Math.abs(phase - .5) > .012) {
-    m.globalCompositeOperation = 'destination-out'; const O = R + 3, steps = 7, blur = Math.min(.06, (1 - Math.abs(k)) * .35);
+    m.globalCompositeOperation = 'destination-out'; const O = R + 3, steps = 14, blur = Math.min(.20, (1 - Math.abs(k)) * .5);
     for (let i = 0; i < steps; i++) {
-      const e = clamp(k + (i / (steps - 1) - .5) * blur, -1, 1); m.fillStyle = `rgba(0,0,0,${i ? .34 : 1})`;
+      const e = clamp(k + (i / (steps - 1) - .5) * blur, -1, 1); m.fillStyle = `rgba(0,0,0,${i ? .2 : 1})`;
       m.beginPath(); m.arc(0, 0, O, -Math.PI / 2, Math.PI / 2, waxing); m.ellipse(0, 0, Math.abs(e) * (Math.abs(e) > .999 ? O : R), O, 0, Math.PI / 2, -Math.PI / 2, waxing ? e > 0 : e <= 0); m.closePath(); m.fill();
     }
   }
