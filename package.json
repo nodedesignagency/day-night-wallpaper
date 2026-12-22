@@ -1,0 +1,14 @@
+{
+  "name": "day-night-wallpaper",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "preview": "node tools/preview.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@napi-rs/canvas": "^1.2.1",
+    "suncalc": "^2.1.4"
+  }
+}
