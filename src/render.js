@@ -93,14 +93,13 @@ export function render({ createCanvas, assets, scene, width, height, state, weat
     glow(g, sun.x, Math.min(sun.y, HZ + 60), lerp(1150, 700, smooth(0, 25, alt)), hot, (.2 + .55 * low) * smooth(-9, 0, alt) * lerp(.35, 1, veil));
     glow(g, sun.x, sun.y, 330, mix(hot, [255, 255, 240], .4), .66 * sunOn * lerp(.8, 1, veil));
     if (veil > .02) {
-      // White-hot centre melting into gold and orange, but with a crisp edge, and light spilling into the sky around it.
-      const R = lerp(74, 62, smooth(0, 25, alt)), at = (lo, mid, hi) => mix(mix(lo, mid, smooth(-1, 9, alt)), hi, smooth(8, 22, alt)), on = veil * smooth(-4, -1, alt);
-      glow(g, sun.x, sun.y, R * 5.5, at([255, 170, 84], [255, 206, 120], [255, 250, 214]), .62 * on);
-      const ring = (r0, r1, c, a) => { const q = g.createRadialGradient(sun.x, sun.y, r0, sun.x, sun.y, r1); q.addColorStop(0, css(c, a)); q.addColorStop(1, css(c, 0)); g.fillStyle = q; g.beginPath(); g.arc(sun.x, sun.y, r1, 0, 7); g.fill(); };
-      g.globalAlpha = on; ring(R * .9, R * 1.9, at([255, 226, 150], [255, 240, 184], [255, 255, 236]), .75);
-      const disc = g.createRadialGradient(sun.x, sun.y - R * .08, 0, sun.x, sun.y, R);
-      disc.addColorStop(0, css(at([255, 252, 224], [255, 254, 236], [255, 255, 252]))); disc.addColorStop(.34, css(at([255, 238, 168], [255, 248, 206], [255, 255, 246]))); disc.addColorStop(.72, css(at([255, 194, 98], [255, 226, 140], [255, 252, 224]))); disc.addColorStop(1, css(at([255, 138, 62], [255, 190, 86], [255, 240, 178])));
-      g.fillStyle = disc; g.beginPath(); g.arc(sun.x, sun.y, R, 0, 7); g.fill(); g.globalAlpha = 1;
+      // Crisp disc, shaded like one brush stroke: lighter at the top, deeper at the bottom when low.
+      const R = lerp(76, 62, smooth(0, 25, alt)), at = (lo, mid, hi) => mix(mix(lo, mid, smooth(-1, 9, alt)), hi, smooth(8, 22, alt));
+      const halo = g.createRadialGradient(sun.x, sun.y, R * .9, sun.x, sun.y, R * 2.1); halo.addColorStop(0, css(at([255, 232, 170], [255, 244, 200], [255, 255, 240]), .55)); halo.addColorStop(1, css([255, 240, 190], 0));
+      const disc = g.createLinearGradient(0, sun.y - R, 0, sun.y + R); disc.addColorStop(0, css(at([255, 172, 84], [255, 222, 126], [255, 255, 250]))); disc.addColorStop(.55, css(at([255, 124, 66], [255, 202, 96], [255, 253, 232]))); disc.addColorStop(1, css(at([246, 88, 62], [255, 180, 78], [255, 243, 196])));
+      g.globalAlpha = veil * smooth(-4, -1, alt); g.fillStyle = halo; g.beginPath(); g.arc(sun.x, sun.y, R * 2.1, 0, 7); g.fill();
+      g.fillStyle = disc; g.beginPath(); g.arc(sun.x, sun.y, R, 0, 7); g.fill();
+      g.strokeStyle = css([255, 255, 255], .8 * smooth(12, 24, alt)); g.lineWidth = 2.2; g.beginPath(); g.arc(sun.x, sun.y, R - 1.1, 0, 7); g.stroke(); g.globalAlpha = 1;
     }
   }
 
