@@ -21,7 +21,7 @@ An iPhone wallpaper of a seaside town that follows the real sky: sun height, sun
 `npm install`, then `npm run dev` for http://localhost:3000, `npm test` for the tests, and `npm run preview` to draw the sample set.
 
 - `src/sky.js`: where the sun and moon are. `src/weather.js`: live weather. `src/render.js`: the painting.
-- `tools/prepare_assets.py` and `tools/make_clouds.py` make the layers in `assets/` (needs numpy and opencv).
+- `tools/prepare_assets.py`, `tools/make_clouds.py` and `tools/make_moon.py` make the layers in `assets/` (needs numpy and opencv).
 
 ## Good to know
 
