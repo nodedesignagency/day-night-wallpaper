@@ -39,7 +39,8 @@ export const CLEAR = { cloud: .05, rain: 0, snow: 0, fog: 0, thunder: false, sno
 
 export function render({ createCanvas, assets, scene, width, height, state, weather, seed = 7, cloudSeed = seed, hour = state.solarHour }) {
   const w = { ...CLEAR, ...weather };
-  const scale = Math.max(width / 1250, height / scene.height), vw = width / scale, vh = height / scale;
+  // Tall phones show the full height. Wider screens (iPhone Duo, SE) show more of the town and less sky.
+  const scale = Math.max(width / 1450, height / scene.height), vw = width / scale, vh = height / scale;
   const vx = clamp(765 - vw / 2, 0, scene.width - vw), vy = scene.height - vh, HZ = scene.horizon;
   const layer = () => { const c = createCanvas(width, height), g = c.getContext('2d'); g.setTransform(scale, 0, 0, scale, -vx * scale, -vy * scale); return [c, g]; };
   const fill = (g, style, op = 'source-over', a = 1) => { g.save(); g.globalCompositeOperation = op; g.globalAlpha = a; g.fillStyle = style; g.fillRect(vx - 2, vy - 2, vw + 4, vh + 4); g.restore(); };
@@ -67,11 +68,11 @@ export function render({ createCanvas, assets, scene, width, height, state, weat
 
   // --- sun and moon positions: rise left, set right, peak below the lock-screen clock
   const X = q => vx + vw * (.09 + .82 * q);
-  const peak = lerp(1080, 830, clamp(state.noonAltitude / 85));
+  const top = vy + vh * .30, peak = Math.max(top, lerp(1080, 830, clamp(state.noonAltitude / 85)));
   const sun = { x: X(state.isDay ? state.progress : state.progress < .5 ? 1 + state.progress * .25 : -(1 - state.progress) * .25),
     y: alt > 0 ? HZ - (HZ - peak) * clamp(Math.sin(alt * Math.PI / 180) / Math.max(.05, Math.sin(Math.max(state.noonAltitude, 1) * Math.PI / 180))) : HZ - alt * 26 };
   const mq = state.isDay ? (state.progress < .5 ? 1 : 0) : state.progress;
-  const moon = { x: X(mq), y: HZ + 70 - (HZ + 70 - 900) * Math.pow(Math.sin(Math.PI * mq), .75), a: state.isDay ? 0 : smooth(-1, -6, alt) };
+  const moon = { x: X(mq), y: HZ + 70 - (HZ + 70 - Math.max(top, 900)) * Math.pow(Math.sin(Math.PI * mq), .75), a: state.isDay ? 0 : smooth(-1, -6, alt) };
 
   // --- stars
   const r = random(seed), stars = smooth(-6, -14, alt) * (1 - smooth(.15, .8, Math.max(w.cloud, grey))) * (1 - .35 * state.moon.fraction);

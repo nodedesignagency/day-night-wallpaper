@@ -19,7 +19,7 @@ export async function GET(request) {
   lat = near(lat); lon = near(lon);
 
   const width = Math.round(number(q.get('w') ?? '1179')), height = Math.round(number(q.get('h') ?? '2556'));
-  if (!(width >= 200 && width <= 1500 && height >= 400 && height <= 3200 && height / width > 1.6 && height / width < 2.4)) return reply(400, 'w and h must be a phone screen size in pixels, for example w=1179&h=2556');
+  if (!(width >= 200 && width <= 2000 && height >= 400 && height <= 3200 && height / width > 1.35 && height / width < 2.4)) return reply(400, 'w and h must be a phone screen size in pixels, for example w=1179&h=2556');
   const date = q.get('at') ? new Date(q.get('at')) : new Date();
   if (Number.isNaN(+date)) return reply(400, 'at must be a time like 2026-12-24T17:30:00Z');
 

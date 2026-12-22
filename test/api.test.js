@@ -1,4 +1,5 @@
 import test, { afterEach } from 'node:test';
+import { readFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import { loadImage } from '@napi-rs/canvas';
 import { GET } from '../api/wallpaper.js';
@@ -31,6 +32,11 @@ test('uses the network location when the phone sends none', async () => {
 });
 test('refuses bad input with a readable message', async () => {
   for (const q of ['', 'lat=abc&lon=2', 'lat=95&lon=0', 'lat=1&lon=1&w=99999&h=99999', 'lat=1&lon=1&w=1000&h=1000', 'lat=1&lon=1&at=banana', 'lat=1&lon=1&weather=lava', 'lat=1&lon=1&weather=constructor']) assert.equal((await get(q)).status, 400, q);
+});
+test('every iPhone size in the page menu works', async () => {
+  const page = await readFile(new URL('../public/index.html', import.meta.url), 'utf8'), sizes = [...page.matchAll(/value="(\d+)x(\d+)"/g)];
+  assert.ok(sizes.length >= 12);
+  for (const [, w, h] of sizes) { const r = await get(`lat=24&lon=90&weather=storm&w=${w}&h=${h}`), b = Buffer.from(await r.arrayBuffer()); assert.equal(r.status, 200, `${w}x${h}`); assert.ok(b.length < 4.5e6); const i = await loadImage(b); assert.deepEqual([i.width, i.height], [+w, +h]); }
 });
 test('weather codes', () => {
   assert.equal(describe(fromOpenMeteo({ weather_code: 95, cloud_cover: 100 })), 'Thunderstorm'); assert.equal(describe(fromOpenMeteo({ weather_code: 45, cloud_cover: 100 })), 'Fog');
