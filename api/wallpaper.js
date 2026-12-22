@@ -1,6 +1,6 @@
-// GET /api/wallpaper?lat=23.8&lon=90.4&w=1179&h=2556  ->  a JPEG of the sky there, right now.
-// Optional, for previews: at=<ISO time>  weather=<preset>  moon=<0..1>
-import { wallpaper } from '../src/node.js';
+// GET /api/wallpaper?lat=23.8&lon=90.4&w=1179&h=2556  ->  sends the phone to the ready-made picture that fits its sky now.
+// Optional, for the preview page: at=<ISO time>  weather=<preset>  moon=<0..1>  info=1 (answer with JSON instead)
+import { pick } from '../src/states.js';
 import { moonName, skyState } from '../src/sky.js';
 import { describe, liveWeather, PRESETS } from '../src/weather.js';
 
@@ -27,13 +27,10 @@ export async function GET(request) {
   if (wanted !== 'live') { if (!Object.hasOwn(PRESETS, wanted)) return reply(400, `weather must be live, ${Object.keys(PRESETS).join(', ')}`); weather = PRESETS[wanted]; }
   else try { weather = await liveWeather(lat, lon); } catch (e) { console.warn('No live weather, drawing a clear sky:', e.message); weather = PRESETS.clear; source = 'unavailable'; }
 
-  const state = {}, phase = number(q.get('moon'));
-  if (phase >= 0 && phase <= 1) state.moon = { phase, fraction: (1 - Math.cos(phase * 2 * Math.PI)) / 2 };
-  const canvas = await wallpaper({ date, lat, lon, width, height, weather, state });
-  const sky = { ...skyState(date, lat, lon), ...state };
-  return new Response(await canvas.encode('jpeg', 93), { headers: {
-    'content-type': 'image/jpeg', 'cache-control': 'no-store',
-    'content-disposition': 'inline; filename="wallpaper.jpg"',
-    'x-sky': `${sky.isDay ? 'Day' : 'Night'}, sun ${Math.round(sky.altitude)} deg, ${moonName(sky.moon.phase)}`,
-    'x-weather': describe(weather), 'x-weather-source': source, 'x-location-source': place } });
+  const sky = skyState(date, lat, lon), phase = number(q.get('moon'));
+  if (phase >= 0 && phase <= 1) sky.moon = { phase, fraction: (1 - Math.cos(phase * 2 * Math.PI)) / 2 };
+  const day = Math.floor((+date / 3600e3 + lon / 15 - 12) / 24);   // changes at local midday, so a night keeps its stars
+  const url = `/api/sky?k=${pick({ sky, weather, width, height, day })}`;
+  if (q.get('info')) return Response.json({ url, moon: moonName(sky.moon.phase), weather: describe(weather), weatherSource: source, locationSource: place }, { headers: { 'cache-control': 'no-store' } });
+  return new Response(null, { status: 307, headers: { location: url, 'cache-control': 'no-store', 'x-weather': describe(weather), 'x-weather-source': source, 'x-location-source': place } });
 }

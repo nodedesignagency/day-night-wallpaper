@@ -26,6 +26,7 @@ export function skyState(date, lat, lon) {
   return {
     altitude, isDay, progress, solarHour,
     noonAltitude: getPosition(noon, lat, lon).altitude,
+    midnightAltitude: getPosition(new Date(+noon + (date < noon ? -12 : 12) * HOUR), lat, lon).altitude,
     morning: solarHour < 12,
     south: lat < 0,
     moon: { phase: moon.phase, fraction: moon.fraction },   // phase: 0 new, .25 first quarter, .5 full

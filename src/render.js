@@ -37,7 +37,7 @@ function palette(alt, morning) {
 
 export const CLEAR = { cloud: .05, rain: 0, snow: 0, fog: 0, thunder: false, snowCover: 0 };
 
-export function render({ createCanvas, assets, scene, width, height, state, weather, seed = 7, cloudSeed = seed, hour = state.solarHour }) {
+export function render({ createCanvas, assets, scene, width, height, state, weather, seed = 7, cloudSeed = seed, drift = .5, hour = state.solarHour }) {
   const w = { ...CLEAR, ...weather };
   // Tall phones show the full height. Wider screens (iPhone Duo, SE) show more of the town and less sky.
   const scale = Math.max(width / 1450, height / scene.height), vw = width / scale, vh = height / scale;
@@ -126,7 +126,7 @@ export function render({ createCanvas, assets, scene, width, height, state, weat
     const mirror = r2() < .5;
     return list.map(k => {
       if (mirror) k = { ...k, x: 1 - k.x, flip: !k.flip };
-      const x = k.x + (r2() - .5) * .22, b = assets[`cloud-${k.id}-body`]; if (!orb || c > .7) return { ...k, x };
+      const x = k.x + (r2() - .5) * .22 + (drift - .5) * .34, b = assets[`cloud-${k.id}-body`]; if (!orb || c > .7) return { ...k, x };
       const puffy = k.id[0] === 'c', half = b.width * k.s * (puffy ? .43 : .34) / vw + 75 / vw, up = b.height * k.s * (puffy ? .8 : .4) + 85;
       if (orb.y < k.y - up || orb.y > k.y + 110 || Math.abs(x - ox) > half) return { ...k, x };
       const [near, other] = x < ox ? [ox - half, ox + half] : [ox + half, ox - half];
@@ -139,7 +139,7 @@ export function render({ createCanvas, assets, scene, width, height, state, weat
     cg.save(); cg.translate(x, y); if (flip) cg.scale(-1, 1); cg.globalAlpha = a;
     cg.drawImage(tint(createCanvas, b, mix(p.body, hot, warm * .3)), -W / 2, -H * (id[0] === 'c' ? .82 : .5), W, H);
     cg.drawImage(tint(createCanvas, l, mix(p.lit, hot, warm)), -W / 2, -H * (id[0] === 'c' ? .82 : .5), W, H); cg.restore(); };
-  if (cover > .01) { const H = HZ - vy + 40, W = H * 1.3; put('s0', vx + vw * .5, vy + H / 2, H / 1100, cover * .95, cloudSeed % 2 === 0); }
+  if (cover > .01) { const H = HZ - vy + 40, W = H * 1.3; put('s0', vx + vw * (.5 + (drift - .5) * .1), vy + H / 2, H / 1100, cover * .95, cloudSeed % 2 === 0); }
   for (const c of seaside(random(cloudSeed + 99))) put(c.id, vx + vw * c.x, c.y, c.s, c.a * (c.id[0] === 'c' ? lerp(1, .8, cover) : 1 - cover), c.flip);
   stamp(g, cc, 'source-over', lerp(1, .62, w.fog));
   if (low * veil > .02) glow(g, sun.x, Math.min(sun.y, HZ + 40), 620, hot, .16 * low * veil);

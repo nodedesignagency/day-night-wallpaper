@@ -1,5 +1,8 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
-  "functions": { "api/wallpaper.js": { "maxDuration": 30, "includeFiles": "assets/**" } }
+  "functions": {
+    "api/wallpaper.js": { "maxDuration": 15 },
+    "api/sky.js": { "maxDuration": 30, "includeFiles": "assets/**" }
+  }
 }

@@ -6,7 +6,9 @@ An iPhone wallpaper of a seaside town that follows the real sky: sun height, sun
 
 ## The link
 
-`/api/wallpaper?lat=23.8&lon=90.4&w=1179&h=2556` returns a JPEG of the sky there now.
+`/api/wallpaper?lat=23.8&lon=90.4&w=1179&h=2556` sends the phone to a ready-made JPEG that fits the sky there now.
+
+Pictures come from a fixed set of states (time of day, sun height, weather, moon phase, screen size; see `src/states.js`). Each is drawn the first time someone needs it, kept by Vercel, and reused for everyone under a similar sky. **If you change the artwork, raise `VERSION` in `src/states.js`.**
 
 | Option | Meaning |
 |---|---|
@@ -20,7 +22,7 @@ An iPhone wallpaper of a seaside town that follows the real sky: sun height, sun
 
 `npm install`, then `npm run dev` for http://localhost:3000, `npm test` for the tests, and `npm run preview` to draw the sample set.
 
-- `src/sky.js`: where the sun and moon are. `src/weather.js`: live weather. `src/render.js`: the painting.
+- `src/sky.js`: where the sun and moon are. `src/weather.js`: live weather. `src/states.js`: picks the ready-made picture. `src/render.js`: the painting.
 - `tools/prepare_assets.py`, `tools/make_clouds.py` and `tools/make_moon.py` make the layers in `assets/` (needs numpy and opencv).
 
 ## Good to know

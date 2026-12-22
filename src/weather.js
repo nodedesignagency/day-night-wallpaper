@@ -4,8 +4,9 @@ const SNOW = { 71: .35, 73: .6, 75: 1, 77: .3, 85: .5, 86: .9 };
 const FOG = { 45: .8, 48: .9 };
 
 export const PRESETS = {
-  clear: { cloud: .05 }, partly: { cloud: .45 }, overcast: { cloud: .95 }, drizzle: { cloud: .8, rain: .25 },
+  clear: { cloud: .05 }, partly: { cloud: .45 }, cloudy: { cloud: .68 }, overcast: { cloud: .95 }, drizzle: { cloud: .8, rain: .25 },
   rain: { cloud: .9, rain: .7 }, storm: { cloud: 1, rain: .9, thunder: true }, snow: { cloud: .8, snow: .7, snowCover: 1 }, fog: { cloud: .4, fog: .85 },
+  snowy: { cloud: .35, snowCover: 1 },                        // dry, with snow on the ground
 };
 
 export function fromOpenMeteo(c) {
@@ -16,7 +17,26 @@ export function fromOpenMeteo(c) {
   };
 }
 
+// The ready-made weather that comes closest.
+export function preset(w) {
+  if (w.thunder) return 'storm';
+  if (w.snow) return 'snow';
+  if (w.rain) return w.rain < .4 ? 'drizzle' : 'rain';
+  if (w.fog) return 'fog';
+  if (w.snowCover > .4 && w.cloud < .85) return 'snowy';
+  return w.cloud > .85 ? 'overcast' : w.cloud > .55 ? 'cloudy' : w.cloud > .2 ? 'partly' : 'clear';
+}
+
+// Phones close to each other share one lookup for ten minutes.
+const recent = new Map();
 export async function liveWeather(lat, lon) {
+  const key = `${lat},${lon}`, old = recent.get(key); if (old && Date.now() - old.at < 600e3) return old.weather;
+  const weather = await lookUp(lat, lon);
+  if (recent.size > 2000) recent.clear(); recent.set(key, { at: Date.now(), weather });
+  return weather;
+}
+
+async function lookUp(lat, lon) {
   const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=weather_code,cloud_cover,snow_depth`;
   const res = await fetch(url, { signal: AbortSignal.timeout(5000) });
   if (!res.ok) throw new Error(`weather service answered ${res.status}`);
@@ -30,5 +50,6 @@ export function describe(w) {
   if (w.snow) return 'Snow';
   if (w.rain) return w.rain < .4 ? 'Drizzle' : 'Rain';
   if (w.fog) return 'Fog';
+  if (w.snowCover) return 'Snow on the ground';
   return w.cloud > .85 ? 'Overcast' : w.cloud > .6 ? 'Cloudy' : w.cloud > .2 ? 'Partly cloudy' : 'Clear';
 }

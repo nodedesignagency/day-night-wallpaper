@@ -1,0 +1,38 @@
+// Turns "this phone, this place, this moment" into one of a fixed set of ready-made pictures.
+// Phones under a similar sky get the same name, so each picture is drawn once and then reused.
+//   1-1206x2622-n-12-60-clear-m14-n-v2 : version, size, day/night, step, height bucket, weather, moon, hemisphere, variation
+import { PRESETS, preset } from './weather.js';
+
+const VERSION = 1, STEPS = 96, RAD = Math.PI / 180, clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+const SIZES = [[1206, 2622], [1320, 2868], [1398, 2034], [1878, 2670], [750, 1334]];
+const HEIGHTS = { d: [12, 30, 48, 66, 84], n: [8, 16, 24, 38, 62] };      // highest sun of the day, lowest sun of the night
+const DARK = new Set(['overcast', 'drizzle', 'rain', 'storm', 'snow']);   // the moon is only a glow, so bright or dim will do
+const nearest = (list, x) => list.reduce((a, b) => Math.abs(b - x) < Math.abs(a - x) ? b : a);
+
+// The sky changes fastest near sunrise and sunset: about 7 minutes a step there, 15 by day, 30 deep in the night.
+const snap = (progress, night) => { const p = clamp(progress, 0, 1) * STEPS, every = p <= 12 || p >= 84 ? 1 : night ? 4 : 2; return Math.round(p / every) * every; };
+
+const sizeFor = (w, h) => {
+  const shape = h / w, same = SIZES.filter(([a, b]) => Math.abs(b / a - shape) < .06);
+  const pool = same.length ? same : [SIZES.reduce((a, b) => Math.abs(b[1] / b[0] - shape) < Math.abs(a[1] / a[0] - shape) ? b : a)];
+  return pool.find(([a]) => a >= w * .97) ?? pool.at(-1);
+};
+
+export function pick({ sky, weather, width, height, day }) {
+  const part = sky.isDay ? 'd' : 'n', name = preset(weather), dull = DARK.has(name);
+  const moon = sky.isDay ? 0 : dull ? (sky.moon.fraction > .5 ? 14 : 0) : Math.round(sky.moon.phase * 28) % 28;
+  return [VERSION, sizeFor(width, height).join('x'), part, snap(sky.progress, !sky.isDay), nearest(HEIGHTS[part], Math.abs(sky.isDay ? sky.noonAltitude : sky.midnightAltitude)),
+    name, `m${moon}`, !sky.isDay && sky.south && !dull ? 's' : 'n', `v${((day % 4) + 4) % 4}`].join('-');
+}
+
+// Reads a name back. Anything that pick() could not have made is refused.
+export function read(key) {
+  const m = /^(\d+)-(\d+x\d+)-([dn])-(\d+)-(\d+)-([a-z]+)-m(\d+)-([ns])-v([0-3])$/.exec(key ?? ''); if (!m) return null;
+  const [, version, size, part, step, bucket, name, moon, hemi, v] = m, night = part === 'n', p = +step / STEPS;
+  if (+version !== VERSION || !SIZES.some(s => s.join('x') === size) || +step > STEPS || snap(p, night) !== +step || !HEIGHTS[part].includes(+bucket) || !Object.hasOwn(PRESETS, name) || +moon > 27) return null;
+  if (night ? DARK.has(name) && (![0, 14].includes(+moon) || hemi === 's') : +moon || hemi === 's') return null;
+  const [width, height] = size.split('x').map(Number), phase = +moon / 28, hour = ((night ? 18 : 6) + 12 * p) % 24;
+  return { width, height, name, weather: PRESETS[name], seed: 20 + +v * 17, cloudSeed: 50 + +v * 13 + (night ? 7 : 0), drift: p,
+    state: { isDay: !night, progress: p, solarHour: hour, morning: night ? p > .5 : p < .5, south: hemi === 's', noonAltitude: night ? 45 : +bucket,
+      altitude: Math.asin(Math.sin(bucket * RAD) * Math.sin(Math.PI * p)) / RAD * (night ? -1 : 1), moon: { phase, fraction: (1 - Math.cos(phase * 2 * Math.PI)) / 2 } } };
+}

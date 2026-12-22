@@ -62,7 +62,7 @@
 </main>
 <script>
 const $ = id => document.getElementById(id), pad = n => String(n).padStart(2, '0');
-let timer, job, live = true, shown;
+let timer, job, live = true;
 function setNow() { const d = new Date(); live = true; $('time').value = d.getHours() * 60 + d.getMinutes(); $('date').value = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; }
 function chosen() { if (live) return new Date(); const [y, m, d] = ($('date').value || '2026-01-01').split('-').map(Number), t = +$('time').value; return new Date(y, m - 1, d, Math.floor(t / 60), t % 60); }
 function labels() {
@@ -71,15 +71,15 @@ function labels() {
 }
 function change() { labels(); clearTimeout(timer); timer = setTimeout(draw, 200); }
 async function draw() {
-  job?.abort(); const mine = job = new AbortController(), [w, h] = $('model').value.split('x').map(Number), q = new URLSearchParams({ w: 720, h: Math.round(720 * h / w), weather: $('weather').value });
+  job?.abort(); const mine = job = new AbortController(), [w, h] = $('model').value.split('x').map(Number), q = new URLSearchParams({ w, h, weather: $('weather').value });
   const [lat, lon] = $('place').value.split(/[,;\s]+/); if (lat && lon) { q.set('lat', lat); q.set('lon', lon); }
   if (!live) q.set('at', chosen().toISOString()); if ($('moon').value) q.set('moon', $('moon').value);
   $('phone').classList.add('busy');
   try {
-    const r = await fetch('/api/wallpaper?' + q, { signal: mine.signal }); if (!r.ok) throw new Error(await r.text());
-    const url = URL.createObjectURL(await r.blob()); $('img').src = url; if (shown) URL.revokeObjectURL(shown); shown = url;
-    const off = r.headers.get('x-weather-source') === 'unavailable' ? ' (live weather could not be reached, showing a clear sky)' : '';
-    $('status').textContent = `${r.headers.get('x-weather')}${off}. ${r.headers.get('x-sky').split(', ').pop()}.`;
+    const r = await fetch('/api/wallpaper?info=1&' + q, { signal: mine.signal }); if (!r.ok) throw new Error(await r.text());
+    const sky = await r.json(), next = new Image(); next.src = sky.url; await next.decode(); if (job !== mine) return; $('img').src = sky.url;
+    const off = sky.weatherSource === 'unavailable' ? ' (live weather could not be reached, showing a clear sky)' : '';
+    $('status').textContent = `${sky.weather}${off}. ${sky.moon}.`;
   } catch (e) { if (e.name === 'AbortError') return; $('status').textContent = e.message.startsWith('Add your location') ? 'Tap “Use my location” to see your sky.' : 'The picture could not be drawn. ' + e.message; }
   finally { if (job === mine) $('phone').classList.remove('busy'); }
 }
