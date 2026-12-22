@@ -1,16 +1,15 @@
 # Setup guide
 
-Three parts: put the service online, make the Shortcut, then make it run by itself.
+Get your link, make the Shortcut, then make it run by itself.
 Button names can differ slightly between iOS versions.
 
-## 1. Put it online (Vercel, free for personal use)
+## 1. Get your link
 
-1. Go to vercel.com and sign up with **GitHub**.
-2. Choose **Add New > Project** and import **day-night-wallpaper**.
-3. Leave every setting as it is and press **Deploy**.
-4. Open the address Vercel gives you, such as `https://your-project.vercel.app`, **on your iPhone**.
-5. Tap **Use my location**. You should see your sky as it is now.
-6. Choose your iPhone model and tap **Copy link**.
+It's already online at **https://day-night-wallpaper.vercel.app** (Vercel project `day-night-wallpaper`).
+Changes pushed to this repository's default branch go live by themselves.
+
+1. Open that address **on your iPhone** and tap **Use my location**. You should see your sky as it is now.
+2. Choose your iPhone model and tap **Copy link**.
 
 ## 2. Prepare a wallpaper to replace
 
