@@ -29,4 +29,5 @@ Pictures come from a fixed set of states (time of day, sun height, weather, moon
 
 - The location is rounded to about 10 km before it is used or sent to the weather service. The full web address, with the location the phone sent, can appear in your own Vercel logs.
 - The moon's phase is real. Its position is not: it crosses the sky every night, so you can see it whenever it is lit. At new moon there is nothing to see, as in real life.
+- The moon is made from NASA's map of its surface ([CGI Moon Kit](https://svs.gsfc.nasa.gov/4720), NASA's Scientific Visualization Studio).
 - Weather data by [Open-Meteo.com](https://open-meteo.com/) (CC BY 4.0), free for non-commercial use.

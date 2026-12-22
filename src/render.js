@@ -106,11 +106,11 @@ export function render({ createCanvas, assets, scene, width, height, state, weat
 
   // --- moon
   if (moon.a > .01) {
-    const f = state.moon.fraction, mv = moon.a * lerp(.12, 1, veil), tilt = (mq - .5) * .9 * (state.south ? -1 : 1);
+    const f = state.moon.fraction, mv = moon.a * lerp(.12, 1, veil), tilt = ((mq - .5) * .5 + (state.moon.phase < .5 ? .62 : -.62) * smooth(1, .35, f)) * (state.south ? -1 : 1);   // a crescent leans over
     // Only the sunlit part shows; the rest is just sky. The glow comes from the lit side and fades out at new moon.
-    const side = (state.moon.phase < .5 ? 1 : -1) * (state.south ? -1 : 1) * 76 * .8 * (1 - f), gx = moon.x + Math.cos(tilt) * side, gy = moon.y + Math.sin(tilt) * side, shine = smooth(0, .12, f) * moon.a * lerp(.7, 1, veil);
-    glow(g, gx, gy, 680, [150, 176, 226], (.07 + .30 * f) * shine); glow(g, gx, gy, lerp(170, 230, f), [255, 226, 160], (.12 + .50 * f) * shine);
-    drawMoon(createCanvas, assets.moon, scale, g, moon.x, moon.y, 76, state.moon.phase, tilt, state.south, mv);
+    const side = (state.moon.phase < .5 ? 1 : -1) * (state.south ? -1 : 1) * 86 * .8 * (1 - f), gx = moon.x + Math.cos(tilt) * side, gy = moon.y + Math.sin(tilt) * side, shine = smooth(0, .12, f) * moon.a * lerp(.7, 1, veil);
+    glow(g, gx, gy, 640, [140, 178, 236], (.06 + .28 * f) * shine); glow(g, gx, gy, lerp(130, 185, f), [222, 234, 255], (.10 + .50 * f) * shine);
+    drawMoon(createCanvas, assets.moon, scale, g, moon.x, moon.y, 86, state.moon.phase, tilt, state.south, mv);
   }
 
   // --- clouds
@@ -164,7 +164,7 @@ export function render({ createCanvas, assets, scene, width, height, state, weat
   fill(s, css(mix(p.land, p.sky[1], .25)), 'multiply'); const rg = s.createLinearGradient(0, HZ, 0, HZ + 320); rg.addColorStop(0, css(p.sky[3], .62)); rg.addColorStop(.35, css(p.sky[2], .34)); rg.addColorStop(1, css(p.sky[1], .16)); fill(s, rg);
   const path = (x, c, a, spread, op) => { const q = random(seed + 31); glow(s, x, HZ, 420, c, a * .5, op); for (let i = 0; i < 230; i++) { const t = Math.pow(q(), 1.3), y = HZ + 3 + t * 300, half = (18 + t * 110) * spread, cx = x + (q() + q() - 1) * half, len = (8 + 34 * q()) * (.5 + t); s.save(); s.globalCompositeOperation = op; s.fillStyle = css(c, a * (1 - t * .55) * (.35 + .65 * q())); s.beginPath(); s.ellipse(cx, y, len, 1.1 + 2.3 * t, 0, 0, 7); s.fill(); s.restore(); } };
   if (alt > -1.5 && veil > .05) path(sun.x, mix(hot, [255, 232, 170], .45), lerp(.34, .8, low) * veil * smooth(-1.5, 1, alt), lerp(1.5, 1, low), 'source-over');
-  if (moon.a * veil > .05) path(moon.x, [250, 214, 140], .72 * state.moon.fraction * moon.a * veil * lerp(.15, 1, night) * smooth(HZ + 60, HZ - 60, moon.y), 1, 'source-over');
+  if (moon.a * veil > .05) path(moon.x, [226, 234, 250], .66 * state.moon.fraction * moon.a * veil * lerp(.15, 1, night) * smooth(HZ + 60, HZ - 60, moon.y), 1, 'source-over');
   if (w.thunder) glow(s, boltX, HZ, 420, [210, 218, 255], .55);
   const [mc, m] = layer(); art(m, assets.sea); stamp(s, mc, 'destination-in'); stamp(g, sc);
 
@@ -218,15 +218,16 @@ function tint(createCanvas, img, colour) {                    // recolour a whit
 function drawMoon(createCanvas, art, scale, g, x, y, R, phase, tilt, south, alpha) {
   g.save(); g.translate(x, y); g.rotate(tilt + (south ? Math.PI : 0));
   if (1 - Math.cos(phase * 2 * Math.PI) < .02) return g.restore();                 // new moon: nothing to see
-  // Paint the full moon at final size, then rub out the night side with a slightly soft edge.
-  const size = Math.ceil(R * 2 * scale) + 4, c = createCanvas(size, size), m = c.getContext('2d'), waxing = phase < .5, k = Math.cos(phase * 2 * Math.PI);
-  m.imageSmoothingQuality = 'high'; m.translate(size / 2, size / 2); m.scale(scale, scale); m.drawImage(art, -R, -R, 2 * R, 2 * R);
-  if (Math.abs(phase - .5) > .012) {
-    m.globalCompositeOperation = 'destination-out'; const O = R + 3, steps = 14, blur = Math.min(.20, (1 - Math.abs(k)) * .5);
-    for (let i = 0; i < steps; i++) {
-      const e = clamp(k + (i / (steps - 1) - .5) * blur, -1, 1); m.fillStyle = `rgba(0,0,0,${i ? .2 : 1})`;
-      m.beginPath(); m.arc(0, 0, O, -Math.PI / 2, Math.PI / 2, waxing); m.ellipse(0, 0, Math.abs(e) * (Math.abs(e) > .999 ? O : R), O, 0, Math.PI / 2, -Math.PI / 2, waxing ? e > 0 : e <= 0); m.closePath(); m.fill();
-    }
+  // Light the painted globe from the sun's direction, pixel by pixel: soft shading towards the dark side, long thin horns.
+  const size = Math.ceil(R * 2 * scale) + 4, c = createCanvas(size, size), m = c.getContext('2d'), mid = size / 2, r = R * scale;
+  m.imageSmoothingQuality = 'high'; m.drawImage(art, mid - r, mid - r, 2 * r, 2 * r);
+  const px = m.getImageData(0, 0, size, size), d = px.data, sx = Math.sin(phase * 2 * Math.PI), sz = -Math.cos(phase * 2 * Math.PI), gain = sz < 0 ? Math.max(.22, Math.abs(sx)) : 1;   // thin crescents stay bright
+  for (let j = 0, i = 0; j < size; j++) for (let k = 0; k < size; k++, i += 4) {
+    if (!d[i + 3]) continue;
+    const nx = (k + .5 - mid) / r, ny = (j + .5 - mid) / r, nz = Math.sqrt(Math.max(0, 1 - nx * nx - ny * ny)), rough = (d[i + 1] - 205) / 255 * .22;
+    const sun = nx * sx + nz * sz + rough * (1 - Math.abs(sz)), lit = smooth(0, .075 * gain, sun), tone = .66 + .34 * smooth(.02, .42 * gain, sun);
+    d[i] *= tone; d[i + 1] *= tone + (1 - tone) * .05; d[i + 2] *= tone + (1 - tone) * .16; d[i + 3] *= lit;
   }
+  m.putImageData(px, 0, 0);
   g.globalAlpha = alpha; g.drawImage(c, -size / 2 / scale, -size / 2 / scale, size / scale, size / scale); g.restore();
 }

@@ -1,9 +1,9 @@
 // Turns "this phone, this place, this moment" into one of a fixed set of ready-made pictures.
 // Phones under a similar sky get the same name, so each picture is drawn once and then reused.
-//   1-1206x2622-n-12-60-clear-m14-n-v2 : version, size, day/night, step, height bucket, weather, moon, hemisphere, variation
+//   2-1206x2622-n-12-60-clear-m14-n-v2 : version, size, day/night, step, height bucket, weather, moon, hemisphere, variation
 import { PRESETS, preset } from './weather.js';
 
-const VERSION = 1, STEPS = 96, RAD = Math.PI / 180, clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+const VERSION = 2, STEPS = 96, RAD = Math.PI / 180, clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const SIZES = [[1206, 2622], [1320, 2868], [1398, 2034], [1878, 2670], [750, 1334]];
 const HEIGHTS = { d: [12, 30, 48, 66, 84], n: [8, 16, 24, 38, 62] };      // highest sun of the day, lowest sun of the night
 const DARK = new Set(['overcast', 'drizzle', 'rain', 'storm', 'snow']);   // the moon is only a glow, so bright or dim will do
