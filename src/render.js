@@ -105,9 +105,11 @@ export function render({ createCanvas, assets, scene, width, height, state, weat
 
   // --- moon
   if (moon.a > .01) {
-    const f = state.moon.fraction, mv = moon.a * lerp(.12, 1, veil);
-    glow(g, moon.x, moon.y, 620, [150, 180, 240], (.10 + .34 * f) * moon.a * lerp(.7, 1, veil)); glow(g, moon.x, moon.y, 190, [226, 232, 255], (.12 + .5 * f) * moon.a * lerp(.7, 1, veil));
-    drawMoon(createCanvas, assets.moon, scale, g, moon.x, moon.y, 66, state.moon.phase, (mq - .5) * .9 * (state.south ? -1 : 1), state.south, mv, mix(p.sky[1], p.sky[2], .75), night * lerp(.3, 1, smooth(.01, .12, f)));
+    const f = state.moon.fraction, mv = moon.a * lerp(.12, 1, veil), tilt = (mq - .5) * .9 * (state.south ? -1 : 1);
+    // Only the sunlit part shows; the rest is just sky. The glow comes from the lit side and fades out at new moon.
+    const side = (state.moon.phase < .5 ? 1 : -1) * (state.south ? -1 : 1) * 66 * .8 * (1 - f), gx = moon.x + Math.cos(tilt) * side, gy = moon.y + Math.sin(tilt) * side, shine = smooth(0, .12, f) * moon.a * lerp(.7, 1, veil);
+    glow(g, gx, gy, 620, [150, 180, 240], (.08 + .36 * f) * shine); glow(g, gx, gy, lerp(150, 190, f), [226, 232, 255], (.10 + .52 * f) * shine);
+    drawMoon(createCanvas, assets.moon, scale, g, moon.x, moon.y, 66, state.moon.phase, tilt, state.south, mv);
   }
 
   // --- clouds
@@ -212,10 +214,9 @@ function tint(createCanvas, img, colour) {                    // recolour a whit
   if (m.size > 12) m.clear(); m.set(key, c); return c;
 }
 
-function drawMoon(createCanvas, art, scale, g, x, y, R, phase, tilt, south, alpha, skyColour, shade) {
+function drawMoon(createCanvas, art, scale, g, x, y, R, phase, tilt, south, alpha) {
   g.save(); g.translate(x, y); g.rotate(tilt + (south ? Math.PI : 0));
-  g.globalAlpha = alpha * shade; g.fillStyle = css(mix(skyColour, [120, 142, 190], .22)); g.beginPath(); g.arc(0, 0, R - .8, 0, 7); g.fill();   // earthshine
-  if (1 - Math.cos(phase * 2 * Math.PI) < .02) return g.restore();
+  if (1 - Math.cos(phase * 2 * Math.PI) < .02) return g.restore();                 // new moon: nothing to see
   // Paint the full moon at final size, then rub out the night side with a slightly soft edge.
   const size = Math.ceil(R * 2 * scale) + 4, c = createCanvas(size, size), m = c.getContext('2d'), waxing = phase < .5, k = Math.cos(phase * 2 * Math.PI);
   m.imageSmoothingQuality = 'high'; m.translate(size / 2, size / 2); m.scale(scale, scale); m.drawImage(art, -R, -R, 2 * R, 2 * R);

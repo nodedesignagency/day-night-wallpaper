@@ -26,5 +26,5 @@ An iPhone wallpaper of a seaside town that follows the real sky: sun height, sun
 ## Good to know
 
 - The location is rounded to about 10 km before it is used or sent to the weather service. The full web address, with the location the phone sent, can appear in your own Vercel logs.
-- The moon's phase is real. Its position is not: it crosses the sky every night so you can always see it.
+- The moon's phase is real. Its position is not: it crosses the sky every night, so you can see it whenever it is lit. At new moon there is nothing to see, as in real life.
 - Weather data by [Open-Meteo.com](https://open-meteo.com/) (CC BY 4.0), free for non-commercial use.
