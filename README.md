@@ -14,7 +14,7 @@ Pictures come from a fixed set of states (time of day, sun height, weather, moon
 |---|---|
 | `lat`, `lon` | Location. If missing, the connection's rough location is used (Vercel only) |
 | `w`, `h` | Screen size in pixels |
-| `weather` | `live` (default), `clear`, `partly`, `overcast`, `drizzle`, `rain`, `storm`, `snow`, `fog` |
+| `weather` | The phone's own weather in Apple's words, such as `Mostly Cloudy`. Empty or unknown: looked up from Open-Meteo |
 | `at` | A time to draw instead of now, such as `2026-12-24T17:30:00Z` |
 | `moon` | Moon phase from 0 (new) to 0.5 (full) to 1 |
 

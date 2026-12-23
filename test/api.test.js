@@ -6,7 +6,7 @@ import { GET } from '../api/wallpaper.js';
 import { GET as SKY } from '../api/sky.js';
 import { pick, read } from '../src/states.js';
 import { skyState } from '../src/sky.js';
-import { fromOpenMeteo, describe, preset, PRESETS } from '../src/weather.js';
+import { fromOpenMeteo, fromWords, describe, preset, PRESETS } from '../src/weather.js';
 
 const realFetch = globalThis.fetch; afterEach(() => { globalThis.fetch = realFetch; });
 let asked; const weather = current => { globalThis.fetch = async url => { asked = String(url); return Response.json({ current }); }; };
@@ -36,7 +36,7 @@ test('uses the network location when the phone sends none', async () => {
   assert.equal(r.status, 307); assert.equal(r.headers.get('x-location-source'), 'network'); assert.match(asked, /latitude=51\.5&longitude=-0\.1&/);
 });
 test('refuses bad input with a readable message', async () => {
-  for (const q of ['', 'lat=abc&lon=2', 'lat=95&lon=0', 'lat=1&lon=1&w=99999&h=99999', 'lat=1&lon=1&w=1000&h=1000', 'lat=1&lon=1&at=banana', 'lat=1&lon=1&weather=lava', 'lat=1&lon=1&weather=constructor']) assert.equal((await get(q)).status, 400, q);
+  for (const q of ['', 'lat=abc&lon=2', 'lat=95&lon=0', 'lat=1&lon=1&w=99999&h=99999', 'lat=1&lon=1&w=1000&h=1000', 'lat=1&lon=1&at=banana']) assert.equal((await get(q)).status, 400, q);
 });
 test('every iPhone size in the page menu works', async () => {
   const page = await readFile(new URL('../public/index.html', import.meta.url), 'utf8'), sizes = [...page.matchAll(/value="(\d+)x(\d+)"/g)];
@@ -48,6 +48,19 @@ test('every iPhone size in the page menu works', async () => {
     if (seen.has(key)) continue; seen.add(key); const b = Buffer.from(await (await follow(r)).arrayBuffer()), i = await loadImage(b); assert.ok(b.length < 4.5e6); assert.deepEqual([i.width, i.height], [s.width, s.height]);
   }
   assert.equal(seen.size, 5);
+});
+test("uses the phone's own weather without asking anyone else", async () => {
+  globalThis.fetch = async () => { throw new Error('should not be called'); };
+  for (const [words, name] of [['Partly%20Cloudy', 'partly'], ['Mostly+Cloudy', 'cloudy'], ['Cloudy', 'overcast'], ['Heavy%20Rain', 'rain'], ['Haze', 'haze']]) {
+    const r = await get(`lat=22&lon=72&${small}&weather=${words}`); assert.equal(r.headers.get('x-weather-source'), 'phone', words); assert.match(r.headers.get('location'), new RegExp(`-${name}-`)); }
+});
+test('looks the weather up when the phone sends nothing useful', async () => {
+  for (const words of ['', 'live', 'lava', 'constructor', 'Mostly', 'Bew%C3%B6lkt', '%E0%A4%AC']) { asked = null; weather({ weather_code: 61, cloud_cover: 90 }); const r = await get(`lat=${Math.random() * 60}&lon=2&${small}&weather=${words}`); assert.equal(r.headers.get('x-weather-source'), 'live', words); assert.ok(asked); }
+});
+test("knows all of Apple's weather names", () => {
+  const all = { clear: 'Clear|Sunny|Hot|Frigid', partly: 'Partly Cloudy|Mostly Clear|Mostly Sunny|Breezy|Windy', cloudy: 'Mostly Cloudy', overcast: 'Cloudy|Overcast', fog: 'Foggy|Fog', haze: 'Haze|Smoky|Blowing Dust', drizzle: 'Drizzle|Freezing Drizzle|Sun Showers',
+    rain: 'Rain|Heavy Rain|Freezing Rain|Sleet|Hail', snow: 'Snow|Heavy Snow|Flurries|Sun Flurries|Blizzard|Blowing Snow|Wintry Mix', storm: 'Thunderstorms|Isolated Thunderstorms|Scattered Thunderstorms|Strong Storms|Tropical Storm|Hurricane' };
+  for (const [name, list] of Object.entries(all)) for (const w of list.split('|')) assert.equal(fromWords(w), name, w);
 });
 test('weather codes', () => {
   for (const [k, w] of Object.entries(PRESETS)) assert.equal(preset(w), k);

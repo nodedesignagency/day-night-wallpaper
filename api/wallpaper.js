@@ -1,8 +1,9 @@
 // GET /api/wallpaper?lat=23.8&lon=90.4&w=1179&h=2556  ->  sends the phone to the ready-made picture that fits its sky now.
-// Optional, for the preview page: at=<ISO time>  weather=<preset>  moon=<0..1>  info=1 (answer with JSON instead)
+// Optional: weather=<Apple's words from the phone, such as Mostly Cloudy>. Without it the weather is looked up.
+// For the preview page: at=<ISO time>  weather=<our own name>  moon=<0..1>  info=1 (answer with JSON instead)
 import { pick } from '../src/states.js';
 import { moonName, skyState } from '../src/sky.js';
-import { describe, liveWeather, PRESETS } from '../src/weather.js';
+import { describe, fromWords, liveWeather, PRESETS } from '../src/weather.js';
 
 const reply = (status, text) => new Response(text + '\n', { status, headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' } });
 // Shortcuts writes numbers the way the phone does, so "23,8" has to work as well as "23.8".
@@ -23,9 +24,11 @@ export async function GET(request) {
   const date = q.get('at') ? new Date(q.get('at')) : new Date();
   if (Number.isNaN(+date)) return reply(400, 'at must be a time like 2026-12-24T17:30:00Z');
 
-  const wanted = q.get('weather') ?? 'live'; let weather, source = wanted;
-  if (wanted !== 'live') { if (!Object.hasOwn(PRESETS, wanted)) return reply(400, `weather must be live, ${Object.keys(PRESETS).join(', ')}`); weather = PRESETS[wanted]; }
-  else try { weather = await liveWeather(lat, lon); } catch (e) { console.warn('No live weather, drawing a clear sky:', e.message); weather = PRESETS.clear; source = 'unavailable'; }
+  // One of our own names (preview page), else Apple's words from the phone, else look it up.
+  const asked = (q.get('weather') ?? '').slice(0, 60), own = Object.hasOwn(PRESETS, asked), name = own ? asked : fromWords(asked);
+  let weather, source = own ? 'chosen' : 'phone';
+  if (name) weather = PRESETS[name];
+  else try { weather = await liveWeather(lat, lon); source = 'live'; } catch (e) { console.warn('No live weather, drawing a clear sky:', e.message); weather = PRESETS.clear; source = 'unavailable'; }
 
   const sky = skyState(date, lat, lon), phase = number(q.get('moon'));
   if (phase >= 0 && phase <= 1) sky.moon = { phase, fraction: (1 - Math.cos(phase * 2 * Math.PI)) / 2 };

@@ -41,14 +41,14 @@
     <label for="time">Time <output id="tout" for="time"></output></label><input type="range" id="time" min="0" max="1435" step="5">
     <div class="row">
       <div><label for="date">Date</label><input type="date" id="date"></div>
-      <div><label for="weather">Weather</label><select id="weather"><option value="live">Live weather</option><option value="clear">Clear</option><option value="partly">Partly cloudy</option><option value="overcast">Overcast</option><option value="drizzle">Drizzle</option><option value="rain">Rain</option><option value="storm">Thunderstorm</option><option value="snow">Snow</option><option value="fog">Fog</option></select></div>
+      <div><label for="weather">Weather</label><select id="weather"><option value="live">Live weather</option><option value="clear">Clear</option><option value="partly">Partly cloudy</option><option value="overcast">Overcast</option><option value="drizzle">Drizzle</option><option value="rain">Rain</option><option value="storm">Thunderstorm</option><option value="snow">Snow</option><option value="fog">Fog</option><option value="haze">Haze</option></select></div>
       <div><label for="moon">Moon</label><select id="moon"><option value="">Real phase</option><option value="0">New moon</option><option value="0.12">Waxing crescent</option><option value="0.25">First quarter</option><option value="0.38">Waxing gibbous</option><option value="0.5">Full moon</option><option value="0.62">Waning gibbous</option><option value="0.75">Last quarter</option><option value="0.88">Waning crescent</option></select></div>
       <div><label for="place">Latitude, longitude</label><input type="text" id="place" placeholder="23.8, 90.4" autocomplete="off"></div>
     </div>
     <label class="check"><input type="checkbox" id="showclock" checked> Show the lock-screen clock</label>
 
     <h2>Link for your Shortcut</h2>
-    <p>Choose your iPhone, then copy the link into the Shortcut. Add your location after <strong>lat=</strong> and <strong>lon=</strong>, as the setup guide shows.</p>
+    <p>Choose your iPhone, then copy the link into the Shortcut. Add your location after <strong>lat=</strong> and <strong>lon=</strong>, and your phone’s weather after <strong>weather=</strong>.</p>
     <label for="model">Your iPhone</label>
     <select id="model">
       <option value="1206x2622">iPhone 18 Pro, 17 Pro, 17, 16 Pro</option><option value="1320x2868">iPhone 18 Pro Max, 17 Pro Max, 16 Pro Max</option><option value="1398x2034">iPhone Duo, outer screen</option><option value="1878x2670">iPhone Duo, inner screen</option><option value="1260x2736">iPhone Air</option>
@@ -67,7 +67,7 @@ function setNow() { const d = new Date(); live = true; $('time').value = d.getHo
 function chosen() { if (live) return new Date(); const [y, m, d] = ($('date').value || '2026-01-01').split('-').map(Number), t = +$('time').value; return new Date(y, m - 1, d, Math.floor(t / 60), t % 60); }
 function labels() {
   const d = chosen(), t = `${pad(d.getHours())}:${pad(d.getMinutes())}`; $('tout').textContent = live ? `Now, ${t}` : t; $('ctime').textContent = t; $('cdate').textContent = d.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
-  const [w, h] = $('model').value.split('x'); $('phone').style.aspectRatio = `${w} / ${h}`; $('link').textContent = `${location.origin}/api/wallpaper?w=${w}&h=${h}&lat=&lon=`; $('clock').hidden = !$('showclock').checked;
+  const [w, h] = $('model').value.split('x'); $('phone').style.aspectRatio = `${w} / ${h}`; $('link').textContent = `${location.origin}/api/wallpaper?w=${w}&h=${h}&lat=&lon=&weather=`; $('clock').hidden = !$('showclock').checked;
 }
 function change() { labels(); clearTimeout(timer); timer = setTimeout(draw, 200); }
 async function draw() {

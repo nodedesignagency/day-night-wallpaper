@@ -23,12 +23,17 @@ The Shortcut replaces the picture in this wallpaper.
 Open **Shortcuts**, tap **+**, name it **Sky wallpaper**, and add these actions in order:
 
 1. **Get Current Location**. If it offers a precision, choose about 3 km. It's faster and enough.
-2. **Text**. Paste the link you copied, then fill in the two gaps:
-   - Put the cursor right after `lat=`, insert the **Current Location** variable, tap it and choose **Latitude**.
-   - Put the cursor right after `lon=`, insert **Current Location** again and choose **Longitude**.
-3. **Get Contents of URL**, using the **Text** from step 2.
-4. **Set Wallpaper Photo**, using **Contents of URL**. Choose the wallpaper from part 2, for Lock Screen and Home Screen.
-   Open the action's options and turn **Show Preview** off. Turn **Crop to Subject** off too if you see it.
+2. **Get Current Weather**.
+3. **URL Encode**. For its input choose **Weather Conditions**, tap it again and pick **Condition**.
+4. **Text**. Paste the link you copied, then fill in the three gaps:
+   - After `lat=`, insert **Current Location**, tap it and choose **Latitude**.
+   - After `lon=`, insert **Current Location** again and choose **Longitude**.
+   - After `weather=`, insert **URL Encoded Text**.
+5. **Get Contents of URL**, using the **Text** from step 4.
+6. **Set Wallpaper Photo**, using **Contents of URL**. Choose the wallpaper from part 2, for Lock Screen and Home Screen.
+   Open the action's options and turn **Show Preview** and **Legibility Blur** off. Turn **Crop to Subject** off too if you see it.
+
+Steps 2 and 3 are optional. Without them, or on a phone that isn't in English, the website looks the weather up itself.
 
 Press play. Allow location (**While Using** or **Always**), the web address and the wallpaper change when asked.
 
