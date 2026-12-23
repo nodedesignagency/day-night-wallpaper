@@ -18,6 +18,12 @@ const tidy = url => {
 const near = x => Math.round(x * 10) / 10;                    // about 10 km: plenty for the sky, kinder to privacy
 
 export async function GET(request) {
+  const answer = await handle(request);
+  if (answer.status === 400) console.warn('refused', (await answer.clone().text()).trim());
+  return answer;
+}
+
+async function handle(request) {
   const q = tidy(request.url), head = request.headers;
   let lat = number(q.get('lat')), lon = number(q.get('lon')), place = 'phone';
   if (Number.isNaN(lat) || Number.isNaN(lon)) {              // e.g. the phone was locked: fall back to the connection's rough location
@@ -41,6 +47,8 @@ export async function GET(request) {
   if (phase >= 0 && phase <= 1) sky.moon = { phase, fraction: (1 - Math.cos(phase * 2 * Math.PI)) / 2 };
   const day = Math.floor((+date / 3600e3 + lon / 15 - 12) / 24);   // changes at local midday, so a night keeps its stars
   const url = `/api/sky?k=${pick({ sky, weather, width, height, day })}`;
+  // For finding problems. Never log the location.
+  console.log('asked', JSON.stringify({ weather: asked, used: name ?? describe(weather), source, place, size: `${width}x${height}`, page: !!q.get('info'), app: (head.get('user-agent') ?? '').slice(0, 90) }));
   if (q.get('info')) return Response.json({ url, moon: moonName(sky.moon.phase), weather: describe(weather), weatherSource: source, locationSource: place }, { headers: { 'cache-control': 'no-store' } });
   return new Response(null, { status: 307, headers: { location: url, 'cache-control': 'no-store', 'x-weather': describe(weather), 'x-weather-source': source, 'x-location-source': place } });
 }
