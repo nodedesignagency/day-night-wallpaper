@@ -91,6 +91,7 @@ test('every picture name that can be picked can be read back, and sits close to 
 });
 test('a name from another version still gets a picture, but it is not kept', async () => {
   const r = await SKY(new Request('https://x.test/api/sky?k=999-750x1334-d-48-48-clear-m0-n-v0')); assert.equal(r.status, 200); assert.equal(r.headers.get('content-type'), 'image/jpeg'); assert.equal(r.headers.get('cache-control'), 'no-store');
+  for (const k of ['4-1206x2622-d-60-48-fewclouds-m0-n-v1', '6-1500x3200-n-13-55-hailstorm-m9-s-v3', '3-750x1334-n-24-62-rain-m9-s-v0']) { const s = read(k); assert.ok(s, k); assert.equal(s.current, false); }
 });
 test('made-up picture names are refused, so nobody can fill the store', async () => {
   const good = '5-1320x2868-n-12-62-clear-m14-n-v2'; assert.ok(read(good));

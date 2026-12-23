@@ -26,8 +26,16 @@ export function pick({ sky, weather, width, height, day }) {
     name, `m${moon}`, !sky.isDay && sky.south && !dull ? 's' : 'n', `v${((day % 4) + 4) % 4}`].join('-');
 }
 
+// While a new version goes out, the other version may ask for a size or weather this one doesn't have. Use the closest.
+function translate(key) {
+  const m = /^(\d{1,3})-(\d{3,4})x(\d{3,4})-([dn])-(\d{1,2})-(\d{1,2})-([a-z]{3,12})-m(\d{1,2})-([ns])-v([0-3])$/.exec(key ?? ''); if (!m || +m[1] === VERSION) return key;
+  const [, , w, h, part, step, bucket, asked, moon, hemi, v] = m, night = part === 'n', name = Object.hasOwn(PRESETS, asked) ? asked : 'partly', dull = DARK.has(name);
+  return [m[1], sizeFor(+w, +h).join('x'), part, snap(step / STEPS, night), nearest(HEIGHTS[part], +bucket), name, `m${!night ? 0 : dull ? (+moon > 7 && +moon < 21 ? 14 : 0) : moon % 28}`, night && !dull ? hemi : 'n', `v${v}`].join('-');
+}
+
 // Reads a name back. Anything that pick() could not have made is refused.
-export function read(key) {
+export function read(asked) {
+  const key = translate(asked);
   const m = /^(\d{1,3})-(\d+x\d+)-([dn])-(\d+)-(\d+)-([a-z]+)-m(\d+)-([ns])-v([0-3])$/.exec(key ?? ''); if (!m) return null;
   const [, version, size, part, step, bucket, name, moon, hemi, v] = m, night = part === 'n', p = +step / STEPS;
   if (!SIZES.some(s => s.join('x') === size) || +step > STEPS || snap(p, night) !== +step || !HEIGHTS[part].includes(+bucket) || !Object.hasOwn(PRESETS, name) || +moon > 27) return null;
