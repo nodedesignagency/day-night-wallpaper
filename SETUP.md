@@ -9,7 +9,7 @@ It's already online at **https://day-night-wallpaper.vercel.app** (Vercel projec
 Changes pushed to this repository's default branch go live by themselves.
 
 1. Open that address **on your iPhone** and tap **Use my location**. You should see your sky as it is now.
-2. Choose your iPhone model and tap **Copy link**.
+2. Tap **Copy link**. Only change **Your iPhone** first if you have an iPhone SE or iPhone Duo.
 
 ## 2. Prepare a wallpaper to replace
 

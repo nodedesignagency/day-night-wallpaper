@@ -1,10 +1,11 @@
 // Turns "this phone, this place, this moment" into one of a fixed set of ready-made pictures.
 // Phones under a similar sky get the same name, so each picture is drawn once and then reused.
-//   4-1206x2622-n-12-60-clear-m14-n-v2 : version, size, day/night, step, height bucket, weather, moon, hemisphere, variation
+//   5-1320x2868-n-12-60-clear-m14-n-v2 : version, size, day/night, step, height bucket, weather, moon, hemisphere, variation
 import { PRESETS, preset } from './weather.js';
 
-const VERSION = 4, STEPS = 96, RAD = Math.PI / 180, clamp = (x, a, b) => Math.min(b, Math.max(a, x));
-const SIZES = [[1206, 2622], [1320, 2868], [1398, 2034], [1878, 2670], [750, 1334]];
+const VERSION = 5, STEPS = 96, RAD = Math.PI / 180, clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+// One master for every iPhone with Face ID: they share a shape, and the phone scales it down. The others differ.
+const SIZES = [[1320, 2868], [1398, 2034], [1878, 2670], [750, 1334]];
 const HEIGHTS = { d: [12, 30, 48, 66, 84], n: [8, 16, 24, 38, 62] };      // highest sun of the day, lowest sun of the night
 const DARK = new Set(['overcast', 'drizzle', 'rain', 'heavyrain', 'storm', 'snow', 'heavysnow']);   // the moon is only a glow, so bright or dim will do
 const nearest = (list, x) => list.reduce((a, b) => Math.abs(b - x) < Math.abs(a - x) ? b : a);

@@ -48,14 +48,9 @@
     <label class="check"><input type="checkbox" id="showclock" checked> Show the lock-screen clock</label>
 
     <h2>Link for your Shortcut</h2>
-    <p>Choose your iPhone, then copy the link into the Shortcut. Add your location after <strong>lat=</strong> and <strong>lon=</strong>, and your phone’s weather after <strong>weather=</strong>.</p>
+    <p>Copy the link into the Shortcut. Add your location after <strong>lat=</strong> and <strong>lon=</strong>, and your phone’s weather after <strong>weather=</strong>.</p>
     <label for="model">Your iPhone</label>
-    <select id="model">
-      <option value="1206x2622">iPhone 18 Pro, 17 Pro, 17, 16 Pro</option><option value="1320x2868">iPhone 18 Pro Max, 17 Pro Max, 16 Pro Max</option><option value="1398x2034">iPhone Duo, outer screen</option><option value="1878x2670">iPhone Duo, inner screen</option><option value="1260x2736">iPhone Air</option>
-      <option value="1179x2556">iPhone 16, 15 Pro, 15, 14 Pro</option>
-      <option value="1290x2796">iPhone 16 Plus, 15 Pro Max, 15 Plus, 14 Pro Max</option><option value="1170x2532">iPhone 17e, 16e, 14, 13 Pro, 13, 12 Pro, 12</option><option value="1284x2778">iPhone 14 Plus, 13 Pro Max, 12 Pro Max</option>
-      <option value="1125x2436">iPhone X, XS, 11 Pro, 12 mini, 13 mini</option><option value="828x1792">iPhone XR, 11</option><option value="1242x2688">iPhone XS Max, 11 Pro Max</option><option value="750x1334">iPhone SE</option>
-    </select>
+    <select id="model"><option value="1320x2868">Any iPhone with Face ID</option><option value="750x1334">iPhone SE, or with a Home button</option><option value="1398x2034">iPhone Duo, outer screen</option><option value="1878x2670">iPhone Duo, inner screen</option></select>
     <code id="link"></code><button id="copy">Copy link</button>
     <p style="margin-top:32px;font-size:14px">Weather data by <a href="https://open-meteo.com/" style="color:inherit">Open-Meteo.com</a>. Moon made from <a href="https://svs.gsfc.nasa.gov/4720" style="color:inherit">NASA’s moon map</a>.</p>
   </section>
@@ -67,7 +62,7 @@ function setNow() { const d = new Date(); live = true; $('time').value = d.getHo
 function chosen() { if (live) return new Date(); const [y, m, d] = ($('date').value || '2026-01-01').split('-').map(Number), t = +$('time').value; return new Date(y, m - 1, d, Math.floor(t / 60), t % 60); }
 function labels() {
   const d = chosen(), t = `${pad(d.getHours())}:${pad(d.getMinutes())}`; $('tout').textContent = live ? `Now, ${t}` : t; $('ctime').textContent = t; $('cdate').textContent = d.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
-  const [w, h] = $('model').value.split('x'); $('phone').style.aspectRatio = `${w} / ${h}`; $('link').textContent = `${location.origin}/api/wallpaper?w=${w}&h=${h}&lat=&lon=&weather=`; $('clock').hidden = !$('showclock').checked;
+  const [w, h] = $('model').value.split('x'); $('phone').style.aspectRatio = `${w} / ${h}`; $('link').textContent = `${location.origin}/api/wallpaper?${$('model').selectedIndex ? `w=${w}&h=${h}&` : ''}lat=&lon=&weather=`; $('clock').hidden = !$('showclock').checked;
 }
 function change() { labels(); clearTimeout(timer); timer = setTimeout(draw, 200); }
 async function draw() {

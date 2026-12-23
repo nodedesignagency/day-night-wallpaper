@@ -18,7 +18,7 @@ const follow = async r => { assert.equal(r.status, 307); const p = await SKY(new
 test('sends the phone to a JPEG that fits its screen, with live weather', async () => {
   weather({ weather_code: 63, cloud_cover: 40, snow_depth: 0 });
   const r = await get('lat=23.8103&lon=90.4125&w=1179&h=2556'), p = await follow(r), b = Buffer.from(await p.arrayBuffer()), img = await loadImage(b);
-  assert.equal(p.headers.get('content-type'), 'image/jpeg'); assert.match(p.headers.get('cache-control'), /s-maxage=31536000/); assert.equal(r.headers.get('cache-control'), 'no-store'); assert.deepEqual([img.width, img.height], [1206, 2622]);
+  assert.equal(p.headers.get('content-type'), 'image/jpeg'); assert.match(p.headers.get('cache-control'), /s-maxage=31536000/); assert.equal(r.headers.get('cache-control'), 'no-store'); assert.deepEqual([img.width, img.height], [1320, 2868]);
   assert.equal(r.headers.get('x-weather'), 'Rain'); assert.ok(b.length < 4.5e6, 'fits Vercel limit');
   assert.match(asked, /latitude=23\.8&longitude=90\.4&/);      // only the rounded location leaves the server
 });
@@ -40,14 +40,15 @@ test('refuses bad input with a readable message', async () => {
 });
 test('every iPhone size in the page menu works', async () => {
   const page = await readFile(new URL('../public/index.html', import.meta.url), 'utf8'), sizes = [...page.matchAll(/value="(\d+)x(\d+)"/g)];
-  assert.ok(sizes.length >= 12);
+  assert.equal(sizes.length, 4);
   const seen = new Set();
   for (const [, w, h] of sizes) {
     const r = await get(`lat=24&lon=90&weather=storm&w=${w}&h=${h}`), key = r.headers.get('location').split('k=')[1], s = read(key);
     assert.ok(Math.abs(s.height / s.width - h / w) < .02 && s.width >= w * .97, `${w}x${h} -> ${key}`);
     if (seen.has(key)) continue; seen.add(key); const b = Buffer.from(await (await follow(r)).arrayBuffer()), i = await loadImage(b); assert.ok(b.length < 4.5e6); assert.deepEqual([i.width, i.height], [s.width, s.height]);
   }
-  assert.equal(seen.size, 5);
+  assert.equal(seen.size, 4);
+  for (const s of ['w=1206&h=2622', 'w=1179&h=2556', 'w=1170&h=2532', 'w=1290&h=2796', 'w=828&h=1792', '']) assert.match((await get(`lat=24&lon=90&weather=storm&${s}`)).headers.get('location'), /-1320x2868-/, s);   // old links share the master
 });
 test("uses the phone's own weather without asking anyone else", async () => {
   globalThis.fetch = async () => { throw new Error('should not be called'); };
@@ -92,7 +93,7 @@ test('a name from another version still gets a picture, but it is not kept', asy
   const r = await SKY(new Request('https://x.test/api/sky?k=999-750x1334-d-48-48-clear-m0-n-v0')); assert.equal(r.status, 200); assert.equal(r.headers.get('content-type'), 'image/jpeg'); assert.equal(r.headers.get('cache-control'), 'no-store');
 });
 test('made-up picture names are refused, so nobody can fill the store', async () => {
-  const good = '4-1206x2622-n-12-62-clear-m14-n-v2'; assert.ok(read(good));
-  for (const k of ['', 'x', good.replace('1206', '1207'), good.replace('-12-', '-97-'), good.replace('-12-', '-13-'), good.replace('62', '61'), good.replace('clear', 'constructor'), good.replace('m14', 'm28'), good.replace('v2', 'v9'), good.replace('clear-m14', 'rain-m13'), good + '-x', 'x' + good.slice(1)])
+  const good = '5-1320x2868-n-12-62-clear-m14-n-v2'; assert.ok(read(good));
+  for (const k of ['', 'x', good.replace('1320', '1321'), good.replace('-12-', '-97-'), good.replace('-12-', '-13-'), good.replace('62', '61'), good.replace('clear', 'constructor'), good.replace('m14', 'm28'), good.replace('v2', 'v9'), good.replace('clear-m14', 'rain-m13'), good + '-x', 'x' + good.slice(1)])
     assert.equal((await SKY(new Request('https://x.test/api/sky?k=' + k))).status, 404, k);
 });

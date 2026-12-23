@@ -6,14 +6,14 @@ An iPhone wallpaper of a seaside town that follows the real sky: sun height, sun
 
 ## The link
 
-`/api/wallpaper?lat=23.8&lon=90.4&w=1179&h=2556` sends the phone to a ready-made JPEG that fits the sky there now.
+`/api/wallpaper?lat=23.8&lon=90.4` sends the phone to a ready-made JPEG that fits the sky there now.
 
 Pictures come from a fixed set of states (time of day, sun height, weather, moon phase, screen size; see `src/states.js`). Each is drawn the first time someone needs it, kept by Vercel, and reused for everyone under a similar sky. **If you change the artwork, raise `VERSION` in `src/states.js`.**
 
 | Option | Meaning |
 |---|---|
 | `lat`, `lon` | Location. If missing, the connection's rough location is used (Vercel only) |
-| `w`, `h` | Screen size in pixels |
+| `w`, `h` | Only for an iPhone SE or iPhone Duo. Every Face ID iPhone shares one master size |
 | `weather` | The phone's own weather in Apple's words, such as `Mostly Cloudy`. Empty or unknown: looked up from Open-Meteo |
 | `at` | A time to draw instead of now, such as `2026-12-24T17:30:00Z` |
 | `moon` | Moon phase from 0 (new) to 0.5 (full) to 1 |

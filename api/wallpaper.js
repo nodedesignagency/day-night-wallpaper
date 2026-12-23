@@ -1,4 +1,5 @@
-// GET /api/wallpaper?lat=23.8&lon=90.4&w=1179&h=2556  ->  sends the phone to the ready-made picture that fits its sky now.
+// GET /api/wallpaper?lat=23.8&lon=90.4  ->  sends the phone to the ready-made picture that fits its sky now.
+// Optional: w and h, only for screens with another shape (iPhone SE, iPhone Duo).
 // Optional: weather=<Apple's words from the phone, such as Mostly Cloudy>. Without it the weather is looked up.
 // For the preview page: at=<ISO time>  weather=<our own name>  moon=<0..1>  info=1 (answer with JSON instead)
 import { pick } from '../src/states.js';
@@ -32,7 +33,7 @@ async function handle(request) {
   if (!(Math.abs(lat) <= 90 && Math.abs(lon) <= 180)) return reply(400, 'Add your location, for example ?lat=23.8&lon=90.4');
   lat = near(lat); lon = near(lon);
 
-  const width = Math.round(number(q.get('w') ?? '1179')), height = Math.round(number(q.get('h') ?? '2556'));
+  const width = Math.round(number(q.get('w') ?? '1320')), height = Math.round(number(q.get('h') ?? '2868'));
   if (!(width >= 200 && width <= 2000 && height >= 400 && height <= 3200 && height / width > 1.35 && height / width < 2.4)) return reply(400, 'w and h must be a phone screen size in pixels, for example w=1179&h=2556');
   const date = q.get('at') ? new Date(q.get('at')) : new Date();
   if (Number.isNaN(+date)) return reply(400, 'at must be a time like 2026-12-24T17:30:00Z');
