@@ -83,7 +83,7 @@ test('every picture name that can be picked can be read back, and sits close to 
   const names = Object.keys(PRESETS); let near = 0, total = 0;
   for (let i = 0; i < 20000; i++) {
     const sky = skyState(new Date(Date.UTC(2026, 0, 1) + i * .4381 * 3600e3), (i * 37.7) % 110 - 50, (i * 71.3) % 360 - 180);
-    const key = pick({ sky, weather: PRESETS[names[i % names.length]], width: 1206, height: 2622, day: i }), s = read(key);
+    const key = pick({ sky, weather: PRESETS[names[i % names.length]], width: 1206, height: 2622 }), s = read(key);
     assert.ok(s, key); assert.equal(s.state.isDay, sky.isDay); assert.equal(s.name, names[i % names.length]);
     if (Math.abs(sky.altitude) < 10) { near++; total += Math.abs(s.state.altitude - sky.altitude); }
   }
@@ -94,7 +94,7 @@ test('a name from another version still gets a picture, but it is not kept', asy
   for (const k of ['4-1206x2622-d-60-48-fewclouds-m0-n-v1', '9-1500x3200-n-13-55-hailstorm-m9-s-v3', '3-750x1334-n-24-62-rain-m9-s-v0']) { const s = read(k); assert.ok(s, k); assert.equal(s.current, false); }
 });
 test('made-up picture names are refused, so nobody can fill the store', async () => {
-  const good = '6-1320x2868-n-12-60-clear-m14-n-v2'; assert.ok(read(good));
-  for (const k of ['', 'x', good.replace('1320', '1321'), good.replace('-12-', '-97-'), good.replace('-12-', '-13-'), good.replace('60', '61'), good.replace('clear', 'constructor'), good.replace('m14', 'm28'), good.replace('v2', 'v9'), good.replace('clear-m14', 'rain-m13'), good + '-x', 'x' + good.slice(1)])
+  const good = '7-1320x2868-n-12-60-clear-m14-n-v1'; assert.ok(read(good));
+  for (const k of ['', 'x', good.replace('1320', '1321'), good.replace('-12-', '-97-'), good.replace('-12-', '-13-'), good.replace('60', '61'), good.replace('clear', 'constructor'), good.replace('m14', 'm28'), good.replace('v1', 'v2'), good.replace('clear-m14', 'rain-m13'), good + '-x', 'x' + good.slice(1)])
     assert.equal((await SKY(new Request('https://x.test/api/sky?k=' + k))).status, 404, k);
 });
