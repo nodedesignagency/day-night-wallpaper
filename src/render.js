@@ -54,11 +54,11 @@ export function render({ createCanvas, assets, scene, width, height, state, weat
 
   // --- weather drains colour from the light and darkens it
   const dull = (c, k, dark) => { const l = lum(c); return mix(c, [l * .93, l * .985, l * 1.05], k).map(v => v * dark); };
-  const dark = lerp(1, w.thunder ? .52 : w.rain ? .70 : .86, grey);
+  const dark = lerp(1, w.thunder ? .52 : w.rain ? lerp(.86, .60, w.rain) : w.snow > .85 ? .78 : .86, grey);
   p.sky = p.sky.map((c, i) => dull(c, grey * .88, lerp(dark, 1, i / 3 * .35)));
   if (w.snow) p.sky = p.sky.map(c => mix(c, mix([232, 236, 243], [88, 104, 146], night), w.snow * .45));
   p.lit = dull(p.lit, grey * .75, lerp(1, dark, .75)); p.body = dull(p.body, grey * .75, dark);
-  p.land = dull(p.land, grey * .6, lerp(1, w.thunder ? .60 : w.rain ? .74 : .88, grey));
+  p.land = dull(p.land, grey * .6, lerp(1, w.thunder ? .60 : w.rain ? lerp(.88, .64, w.rain) : .88, grey));
 
   const [canvas, g] = layer();
 
@@ -177,7 +177,7 @@ export function render({ createCanvas, assets, scene, width, height, state, weat
   const [kc, k] = layer(); art(k, assets.land); stamp(l, kc, 'destination-in'); stamp(g, lc);
 
   // --- fog and rain haze, thickest far away
-  const haze = Math.max(w.fog, w.rain * .38, w.snow * .42, grey * .12);
+  const haze = Math.max(w.fog, w.rain * .38 + Math.max(0, w.rain - .9) * 1.6, w.snow * .42 + Math.max(0, w.snow - .85) * 1.9, grey * .12);
   if (haze > .02) {
     const fc = mix(mix(p.sky[3], p.sky[2], .3), mix([226, 231, 236], [84, 100, 138], night), .45), fg = g.createLinearGradient(0, HZ - 520, 0, scene.height);
     fg.addColorStop(0, css(fc, 0)); fg.addColorStop(.28, css(fc, .9 * haze)); fg.addColorStop(.42, css(fc, .84 * haze)); fg.addColorStop(.66, css(fc, .52 * haze)); fg.addColorStop(1, css(fc, .16 * haze)); fill(g, fg);
@@ -202,8 +202,8 @@ export function render({ createCanvas, assets, scene, width, height, state, weat
 
   // --- rain and snow in front of everything
   const pr = random(seed + 77);
-  if (w.rain) for (let i = 0; i < 260 + 900 * w.rain; i++) { const d = pr(), x = vx - 150 + pr() * (vw + 300), y = vy + pr() * vh, len = lerp(26, 105, d * d) * (.7 + .5 * w.rain); g.strokeStyle = css(mix([222, 232, 246], [150, 170, 214], night), lerp(.22, .52, d * d)); g.lineWidth = lerp(1, 2.7, d * d); g.beginPath(); g.moveTo(x, y); g.lineTo(x - len * .2, y + len); g.stroke(); }
-  if (w.snow) for (let i = 0; i < 260 + 620 * w.snow; i++) { const d = Math.pow(pr(), 2.6), x = vx + pr() * vw, y = vy + pr() * vh, R = lerp(1.8, 11, d); if (R > 6) { glow(g, x, y, R * 1.7, [255, 255, 255], .85, 'source-over'); continue; } g.fillStyle = css(mix([255, 255, 255], [206, 218, 248], night), lerp(.9, .75, d)); g.beginPath(); g.arc(x, y, R, 0, 7); g.fill(); }
+  if (w.rain) for (let i = 0; i < 200 + 900 * w.rain + 2600 * Math.max(0, w.rain - .9) * 5; i++) { const d = pr(), x = vx - 150 + pr() * (vw + 300), y = vy + pr() * vh, len = lerp(26, 105, d * d) * (.7 + .5 * w.rain); g.strokeStyle = css(mix([222, 232, 246], [150, 170, 214], night), lerp(.22, .52, d * d)); g.lineWidth = lerp(1, 2.7, d * d); g.beginPath(); g.moveTo(x, y); g.lineTo(x - len * .2, y + len); g.stroke(); }
+  if (w.snow) for (let i = 0; i < 260 + 620 * w.snow + 1400 * Math.max(0, w.snow - .85) * 6; i++) { const d = Math.pow(pr(), 2.6), x = vx + pr() * vw, y = vy + pr() * vh, R = lerp(1.8, 11, d); if (R > 6) { glow(g, x, y, R * 1.7, [255, 255, 255], .85, 'source-over'); continue; } g.fillStyle = css(mix([255, 255, 255], [206, 218, 248], night), lerp(.9, .75, d)); g.beginPath(); g.arc(x, y, R, 0, 7); g.fill(); }
   return canvas;
 }
 

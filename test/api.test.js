@@ -51,7 +51,7 @@ test('every iPhone size in the page menu works', async () => {
 });
 test("uses the phone's own weather without asking anyone else", async () => {
   globalThis.fetch = async () => { throw new Error('should not be called'); };
-  for (const [words, name] of [['Partly%20Cloudy', 'partly'], ['Mostly+Cloudy', 'cloudy'], ['Cloudy', 'overcast'], ['Heavy%20Rain', 'rain'], ['Haze', 'haze']]) {
+  for (const [words, name] of [['Partly%20Cloudy', 'partly'], ['Mostly+Cloudy', 'cloudy'], ['Cloudy', 'overcast'], ['Heavy%20Rain', 'heavyrain'], ['Mostly%20Sunny', 'fewclouds'], ['Haze', 'haze']]) {
     const r = await get(`lat=22&lon=72&${small}&weather=${words}`); assert.equal(r.headers.get('x-weather-source'), 'phone', words); assert.match(r.headers.get('location'), new RegExp(`-${name}-`)); }
 });
 test('forgives small typing mistakes around the weather', async () => {
@@ -64,8 +64,8 @@ test('looks the weather up when the phone sends nothing useful', async () => {
   for (const words of ['', 'live', 'lava', 'constructor', 'Mostly', 'Bew%C3%B6lkt', '%E0%A4%AC']) { asked = null; weather({ weather_code: 61, cloud_cover: 90 }); const r = await get(`lat=${Math.random() * 60}&lon=2&${small}&weather=${words}`); assert.equal(r.headers.get('x-weather-source'), 'live', words); assert.ok(asked); }
 });
 test("knows all of Apple's weather names", () => {
-  const all = { clear: 'Clear|Sunny|Hot|Frigid', partly: 'Partly Cloudy|Mostly Clear|Mostly Sunny|Breezy|Windy', cloudy: 'Mostly Cloudy', overcast: 'Cloudy|Overcast', fog: 'Foggy|Fog', haze: 'Haze|Smoky|Blowing Dust', drizzle: 'Drizzle|Freezing Drizzle|Sun Showers',
-    rain: 'Rain|Heavy Rain|Freezing Rain|Sleet|Hail', snow: 'Snow|Heavy Snow|Flurries|Sun Flurries|Blizzard|Blowing Snow|Wintry Mix', storm: 'Thunderstorms|Isolated Thunderstorms|Scattered Thunderstorms|Strong Storms|Tropical Storm|Hurricane' };
+  const all = { clear: 'Clear|Sunny|Hot|Frigid', fewclouds: 'Mostly Clear|Mostly Sunny', partly: 'Partly Cloudy|Breezy|Windy', cloudy: 'Mostly Cloudy', overcast: 'Cloudy|Overcast', fog: 'Foggy|Fog', haze: 'Haze|Smoky|Blowing Dust', drizzle: 'Drizzle|Freezing Drizzle|Sun Showers',
+    rain: 'Rain|Freezing Rain|Sleet|Hail', heavyrain: 'Heavy Rain', snow: 'Snow|Flurries|Sun Flurries|Wintry Mix', heavysnow: 'Heavy Snow|Blizzard|Blowing Snow', storm: 'Thunderstorms|Isolated Thunderstorms|Scattered Thunderstorms|Strong Storms|Tropical Storm|Hurricane' };
   for (const [name, list] of Object.entries(all)) for (const w of list.split('|')) assert.equal(fromWords(w), name, w);
 });
 test('weather codes', () => {
@@ -92,7 +92,7 @@ test('a name from another version still gets a picture, but it is not kept', asy
   const r = await SKY(new Request('https://x.test/api/sky?k=999-750x1334-d-48-48-clear-m0-n-v0')); assert.equal(r.status, 200); assert.equal(r.headers.get('content-type'), 'image/jpeg'); assert.equal(r.headers.get('cache-control'), 'no-store');
 });
 test('made-up picture names are refused, so nobody can fill the store', async () => {
-  const good = '3-1206x2622-n-12-62-clear-m14-n-v2'; assert.ok(read(good));
+  const good = '4-1206x2622-n-12-62-clear-m14-n-v2'; assert.ok(read(good));
   for (const k of ['', 'x', good.replace('1206', '1207'), good.replace('-12-', '-97-'), good.replace('-12-', '-13-'), good.replace('62', '61'), good.replace('clear', 'constructor'), good.replace('m14', 'm28'), good.replace('v2', 'v9'), good.replace('clear-m14', 'rain-m13'), good + '-x', 'x' + good.slice(1)])
     assert.equal((await SKY(new Request('https://x.test/api/sky?k=' + k))).status, 404, k);
 });

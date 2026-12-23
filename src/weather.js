@@ -5,8 +5,8 @@ const SNOW = { 71: .35, 73: .6, 75: 1, 77: .3, 85: .5, 86: .9 };
 const FOG = { 45: .8, 48: .9 };
 
 export const PRESETS = {
-  clear: { cloud: .05 }, partly: { cloud: .45 }, cloudy: { cloud: .68 }, overcast: { cloud: .95 }, drizzle: { cloud: .8, rain: .25 },
-  rain: { cloud: .9, rain: .7 }, storm: { cloud: 1, rain: .9, thunder: true }, snow: { cloud: .8, snow: .7, snowCover: 1 }, fog: { cloud: .4, fog: .85 },
+  clear: { cloud: .05 }, fewclouds: { cloud: .24 }, partly: { cloud: .45 }, cloudy: { cloud: .68 }, overcast: { cloud: .95 }, drizzle: { cloud: .8, rain: .25 },
+  rain: { cloud: .9, rain: .65 }, heavyrain: { cloud: 1, rain: 1 }, storm: { cloud: 1, rain: .9, thunder: true }, snow: { cloud: .8, snow: .6, snowCover: 1 }, heavysnow: { cloud: 1, snow: 1, snowCover: 1 }, fog: { cloud: .4, fog: .85 },
   haze: { cloud: .2, fog: .42 },
   snowy: { cloud: .35, snowCover: 1 },                        // dry, with snow on the ground
 };
@@ -22,19 +22,19 @@ export function fromOpenMeteo(c) {
 // The ready-made weather that comes closest.
 export function preset(w) {
   if (w.thunder) return 'storm';
-  if (w.snow) return 'snow';
-  if (w.rain) return w.rain < .4 ? 'drizzle' : 'rain';
+  if (w.snow) return w.snow > .85 ? 'heavysnow' : 'snow';
+  if (w.rain) return w.rain < .4 ? 'drizzle' : w.rain > .85 ? 'heavyrain' : 'rain';
   if (w.fog) return w.fog < .6 ? 'haze' : 'fog';
   if (w.snowCover > .4 && w.cloud < .85) return 'snowy';
-  return w.cloud > .85 ? 'overcast' : w.cloud > .55 ? 'cloudy' : w.cloud > .2 ? 'partly' : 'clear';
+  return w.cloud > .85 ? 'overcast' : w.cloud > .55 ? 'cloudy' : w.cloud > .33 ? 'partly' : w.cloud > .12 ? 'fewclouds' : 'clear';
 }
 
 // Apple's names for the weather, such as "Mostly Cloudy" or "Heavy Rain". First match wins.
 const NAMES = [
-  [/thunder|storm|hurricane|tropical|tornado/, 'storm'], [/snow|flurr|blizzard|wintry/, 'snow'],
-  [/drizzle|sun ?shower|light rain/, 'drizzle'], [/rain|shower|sleet|hail/, 'rain'],
+  [/thunder|storm|hurricane|tropical|tornado/, 'storm'], [/heavy snow|blizzard|blowing snow/, 'heavysnow'], [/snow|flurr|wintry/, 'snow'],
+  [/drizzle|sun ?shower|light rain/, 'drizzle'], [/heavy (rain|shower)/, 'heavyrain'], [/rain|shower|sleet|hail/, 'rain'],
   [/haz[ey]|smok|dust|sand/, 'haze'], [/fog|mist/, 'fog'],
-  [/mostly cloudy/, 'cloudy'], [/partly|mostly (clear|sunny)|breezy|windy/, 'partly'], [/overcast|cloudy/, 'overcast'], [/clear|sunny|fair|hot|frigid/, 'clear'],
+  [/mostly cloudy/, 'cloudy'], [/mostly (clear|sunny)/, 'fewclouds'], [/partly|breezy|windy/, 'partly'], [/overcast|cloudy/, 'overcast'], [/clear|sunny|fair|hot|frigid/, 'clear'],
 ];
 // null when the words aren't known, for example on a phone in another language.
 export function fromWords(text) {
@@ -62,9 +62,9 @@ async function lookUp(lat, lon) {
 
 export function describe(w) {
   if (w.thunder) return 'Thunderstorm';
-  if (w.snow) return 'Snow';
-  if (w.rain) return w.rain < .4 ? 'Drizzle' : 'Rain';
+  if (w.snow) return w.snow > .85 ? 'Heavy snow' : 'Snow';
+  if (w.rain) return w.rain < .4 ? 'Drizzle' : w.rain > .85 ? 'Heavy rain' : 'Rain';
   if (w.fog) return w.fog < .6 ? 'Haze' : 'Fog';
   if (w.snowCover) return 'Snow on the ground';
-  return w.cloud > .85 ? 'Overcast' : w.cloud > .6 ? 'Cloudy' : w.cloud > .2 ? 'Partly cloudy' : 'Clear';
+  return w.cloud > .85 ? 'Overcast' : w.cloud > .55 ? 'Mostly cloudy' : w.cloud > .33 ? 'Partly cloudy' : w.cloud > .12 ? 'Mostly clear' : 'Clear';
 }
