@@ -7,11 +7,18 @@ import { describe, fromWords, liveWeather, PRESETS } from '../src/weather.js';
 
 const reply = (status, text) => new Response(text + '\n', { status, headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' } });
 // Shortcuts writes numbers the way the phone does, so "23,8" has to work as well as "23.8".
-const number = s => s == null || !s.trim() ? NaN : Number(s.trim().replace(',', '.'));
+const number = s => { const m = /^\s*([-+]?\d+(?:[.,]\d+)?)/.exec(s ?? ''); return m ? Number(m[1].replace(',', '.')) : NaN; };
+// Links are typed by hand on a phone, so forgive capitals, stray spaces, line breaks and a missing "=" or "&" around weather.
+const tidy = url => {
+  const q = new URLSearchParams();
+  for (const [k, v] of new URL(url).searchParams) q.set(k.trim().toLowerCase(), v);
+  const said = /weather[\s=:]*([^&]*)/i.exec([...q].map(([k, v]) => `${k}=${v}`).join('&')); if (said) q.set('weather', said[1].replace(/^[\s"'=]+|[\s"'=]+$/g, ''));
+  return q;
+};
 const near = x => Math.round(x * 10) / 10;                    // about 10 km: plenty for the sky, kinder to privacy
 
 export async function GET(request) {
-  const q = new URL(request.url).searchParams, head = request.headers;
+  const q = tidy(request.url), head = request.headers;
   let lat = number(q.get('lat')), lon = number(q.get('lon')), place = 'phone';
   if (Number.isNaN(lat) || Number.isNaN(lon)) {              // e.g. the phone was locked: fall back to the connection's rough location
     lat = number(head.get('x-vercel-ip-latitude')); lon = number(head.get('x-vercel-ip-longitude')); place = 'network';

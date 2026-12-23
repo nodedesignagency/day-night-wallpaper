@@ -54,6 +54,12 @@ test("uses the phone's own weather without asking anyone else", async () => {
   for (const [words, name] of [['Partly%20Cloudy', 'partly'], ['Mostly+Cloudy', 'cloudy'], ['Cloudy', 'overcast'], ['Heavy%20Rain', 'rain'], ['Haze', 'haze']]) {
     const r = await get(`lat=22&lon=72&${small}&weather=${words}`); assert.equal(r.headers.get('x-weather-source'), 'phone', words); assert.match(r.headers.get('location'), new RegExp(`-${name}-`)); }
 });
+test('forgives small typing mistakes around the weather', async () => {
+  globalThis.fetch = async () => { throw new Error('should not be called'); };
+  for (const end of ['&weather=Snow', '&Weather=Snow', '&weather%20=%20Snow', '&weather%20Snow', '&weatherSnow', '&weather:Snow', '&%20weather=Snow', '%0A&weather=Snow%0A', 'weather=Snow', '&weather=%22Snow%22', '&weather==Snow']) {
+    const r = await get(`${small}&lat=22&lon=72.9${end}`); assert.match(r.headers.get('location') ?? '', /-snow-/, end); assert.equal(r.headers.get('x-location-source'), 'phone', end); }
+  assert.match((await get(`${small}&lat=22&lon=72&weather=Mostly%20Cloudy`)).headers.get('location'), /-cloudy-/);
+});
 test('looks the weather up when the phone sends nothing useful', async () => {
   for (const words of ['', 'live', 'lava', 'constructor', 'Mostly', 'Bew%C3%B6lkt', '%E0%A4%AC']) { asked = null; weather({ weather_code: 61, cloud_cover: 90 }); const r = await get(`lat=${Math.random() * 60}&lon=2&${small}&weather=${words}`); assert.equal(r.headers.get('x-weather-source'), 'live', words); assert.ok(asked); }
 });
